@@ -6,6 +6,226 @@ This page provides practical examples of using painlessMesh.
 
 ```cpp
 //************************************************************
+// AlteriomPainlessMesh Example
+//
+// This example demonstrates how to use AlteriomPainlessMesh
+// with custom packages for sensor data, commands, and status
+// 
+// This is the primary example that matches the folder name
+// for Arduino Library Manager compatibility
+//************************************************************
+
+#include "AlteriomPainlessMesh.h"
+#include "alteriom_sensor_package.hpp"
+
+#define MESH_PREFIX "AlteriomMesh"
+#define MESH_PASSWORD "somethingSneaky"
+#define MESH_PORT 5555
+
+Scheduler userScheduler;  // to control your personal task
+painlessMesh mesh;
+
+// Alteriom package handlers
+using namespace alteriom;
+
+// User stub
+void sendSensorData();
+void handleIncomingPackage(uint32_t from, String& msg);
+void handleCommandPackage(CommandPackage& cmd);
+void handleStatusRequest();
+
+Task taskSendSensorData(30000, TASK_FOREVER, &sendSensorData);
+Task taskSendStatus(60000, TASK_FOREVER, &handleStatusRequest);
+
+void setup() {
+  Serial.begin(115200);
+
+  // Initialize mesh
+  mesh.setDebugMsgTypes(ERROR | MESH_STATUS | CONNECTION | SYNC |
+                        COMMUNICATION | GENERAL | MSG_TYPES | REMOTE);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  mesh.onReceive(&handleIncomingPackage);
+  mesh.onNewConnection(&newConnectionCallback);
+  mesh.onChangedConnections(&changedConnectionCallback);
+  mesh.onNodeTimeAdjusted(&nodeTimeAdjustedCallback);
+
+  // Add tasks
+  userScheduler.addTask(taskSendSensorData);
+  taskSendSensorData.enable();
+
+  userScheduler.addTask(taskSendStatus);
+  taskSendStatus.enable();
+```
+
+## alteriomImproved
+
+```cpp
+/**
+ * Improved Sensor Node Example with Validation and Metrics
+ *
+ * This example demonstrates the new security and performance improvements
+ * in painlessMesh including input validation, rate limiting, and performance
+ * metrics.
+ */
+
+#include "alteriom_sensor_package.hpp"
+#include "painlessMesh.h"
+
+// Note: The improvement modules (validation, metrics, memory) are automatically
+// included through painlessMesh.h when the corresponding features are enabled
+
+#define MESH_PREFIX "AlteriomImprovedMesh"
+#define MESH_PASSWORD "securePassword123"
+#define MESH_PORT 5555
+
+#define SENSOR_TASK_INTERVAL 30000   // Send sensor data every 30 seconds
+#define METRICS_TASK_INTERVAL 60000  // Report metrics every minute
+#define VALIDATION_ENABLED true      // Enable message validation
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// New improvement features
+painlessmesh::validation::MessageValidator validator;
+painlessmesh::validation::RateLimiter rateLimiter(5, 1000);  // 5 msgs/sec max
+painlessmesh::metrics::MetricsCollector metrics;
+painlessmesh::memory::ObjectPool<alteriom::SensorPackage> sensorPool(5);
+
+// Task declarations
+Task sensorTask(SENSOR_TASK_INTERVAL, TASK_FOREVER, &sendSensorData);
+Task metricsTask(METRICS_TASK_INTERVAL, TASK_FOREVER, &reportMetrics);
+
+void setup() {
+  Serial.begin(115200);
+
+  // Configure validation with custom settings
+  painlessmesh::validation::ValidationConfig config;
+  config.max_message_size = 4096;      // Smaller max size for sensors
+  config.max_string_length = 256;      // Reasonable string limits
+  config.strict_type_checking = true;  // Enable strict validation
+  validator.set_config(config);
+
+  mesh.setDebugMsgTypes(ERROR | STARTUP | CONNECTION);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  mesh.onReceive(&receivedCallback);
+  mesh.onNewConnection(&newConnectionCallback);
+  mesh.onChangedConnections(&changedConnectionCallback);
+```
+
+## alteriomPhase1
+
+```cpp
+/**
+ * Phase 1 OTA Features Example - Compressed OTA & Enhanced Status
+ *
+ * This example demonstrates the Phase 1 enhancements to painlessMesh:
+ * - Option 1E: Compressed OTA Transfer for 40-60% bandwidth reduction
+ * - Option 2A: Enhanced StatusPackage with comprehensive metrics
+ *
+ * Features:
+ * - Compressed firmware updates reduce network bandwidth
+ * - Enhanced status reporting with mesh statistics and performance metrics
+ * - Backward compatible with existing nodes
+ */
+
+#include "alteriom_sensor_package.hpp"
+#include "painlessMesh.h"
+
+#define MESH_PREFIX "AlteriomPhase1Mesh"
+#define MESH_PASSWORD "phase1Features"
+#define MESH_PORT 5555
+
+#define STATUS_INTERVAL 30000  // Send enhanced status every 30 seconds
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Task declarations
+Task statusTask(STATUS_INTERVAL, TASK_FOREVER, &sendEnhancedStatus);
+
+// Metrics tracking
+unsigned long lastRebootTime = 0;
+uint32_t totalMessagesReceived = 0;
+uint32_t totalMessagesSent = 0;
+
+void setup() {
+  Serial.begin(115200);
+  
+  lastRebootTime = millis();
+  
+  mesh.setDebugMsgTypes(ERROR | STARTUP | CONNECTION);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  
+  mesh.onReceive(&receivedCallback);
+  mesh.onNewConnection(&newConnectionCallback);
+  mesh.onChangedConnections(&changedConnectionCallback);
+  
+  // Add the enhanced status reporting task
+  userScheduler.addTask(statusTask);
+  statusTask.enable();
+  
+  Serial.println("Phase 1 Features Example Started");
+```
+
+## alteriomPhase2
+
+```cpp
+//************************************************************
+// Phase 2 Features Example
+//
+// This example demonstrates the two major Phase 2 features:
+// 1. Broadcast OTA (Option 1A) - True mesh-wide firmware distribution
+// 2. MQTT Status Bridge (Option 2E) - Professional monitoring
+//
+// Phase 2 builds on Phase 1's foundation:
+// - Phase 1: Compressed OTA + Enhanced Status
+// - Phase 2: Broadcast OTA + MQTT Status Bridge
+//
+// Broadcast OTA Benefits:
+// - Dramatically reduces network traffic (1 broadcast vs N unicasts)
+// - Faster distribution to large meshes (parallel vs sequential)
+// - Scales to 50+ nodes efficiently
+// - Backward compatible with Phase 1
+//
+// MQTT Status Bridge Benefits:
+// - Professional monitoring tools (Grafana, InfluxDB, Prometheus)
+// - Cloud integration via MQTT
+// - Real-time mesh visibility
+// - Automated alerting
+//************************************************************
+
+#include "painlessMesh.h"
+
+// Mesh configuration
+#define   MESH_PREFIX     "AlteriomMesh"
+#define   MESH_PASSWORD   "meshPassword123"
+#define   MESH_PORT       5555
+
+// OTA configuration
+#define   OTA_PART_SIZE   1024  // Chunk size for OTA transfers
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Prototypes
+void sendBroadcastOTA();
+void receivedCallback(uint32_t from, String& msg);
+void newConnectionCallback(uint32_t nodeId);
+void changedConnectionCallback();
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("\n\n=== Phase 2 Features Demo ===\n");
+  
+  mesh.setDebugMsgTypes(ERROR | STARTUP | CONNECTION);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  mesh.onReceive(&receivedCallback);
+```
+
+## alteriomSensorNode
+
+```cpp
+//************************************************************
 // Alteriom Sensor Node Example
 //
 // This example demonstrates how to create an Alteriom-specific
@@ -315,6 +535,61 @@ Task logServerTask(10000, TASK_FOREVER, []() {
 
 ```
 
+## meshCommandNode
+
+```cpp
+#include "painlessMesh.h"
+#include "alteriom_sensor_package.hpp"
+
+// Define LED_BUILTIN for ESP32 boards that don't have it predefined
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 2
+#endif
+
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "somethingSneaky"
+#define MESH_PORT       5555
+
+using namespace alteriom;
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Command handlers
+void handleCommand(const CommandPackage& cmd);
+void sendStatusResponse(uint32_t commandId, String message, uint8_t status = 0);
+void sendConfiguration();
+void sendStatus();
+
+// Command definitions (matching mqtt_command_bridge.hpp)
+enum Commands {
+  RESET = 1,
+  SLEEP = 2,
+  WAKE = 3,
+  LED_CONTROL = 10,
+  RELAY_SWITCH = 11,
+  PWM_SET = 12,
+  GET_CONFIG = 100,
+  SET_CONFIG = 101,
+  GET_STATUS = 200,
+  GET_METRICS = 201
+};
+
+void setup() {
+  Serial.begin(115200);
+  
+  pinMode(LED_BUILTIN, OUTPUT);
+  
+  mesh.setDebugMsgTypes(ERROR | STARTUP | CONNECTION);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  
+  mesh.onReceive([](uint32_t from, String& msg) {
+    Serial.printf("Received from %u\n", from);
+    
+    // Parse message
+    JsonDocument doc;
+```
+
 ## mqttBridge
 
 ```cpp
@@ -368,6 +643,171 @@ void setup() {
   mesh.stationManual(STATION_SSID, STATION_PASSWORD);
   mesh.setHostname(HOSTNAME);
 
+```
+
+## mqttCommandBridge
+
+```cpp
+#include <Arduino.h>
+#include "painlessMesh.h"
+#include <PubSubClient.h>
+#include "mqtt_command_bridge.hpp"
+#include "mesh_topology_reporter.hpp"
+#include "mesh_event_publisher.hpp"
+
+// Mesh configuration
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "somethingSneaky"
+#define MESH_PORT       5555
+
+// WiFi configuration
+#define STATION_SSID     "YourWiFi"
+#define STATION_PASSWORD "YourPassword"
+
+// MQTT configuration
+#define MQTT_BROKER_IP   "192.168.1.100"
+#define MQTT_BROKER_PORT 1883
+#define MQTT_CLIENT_ID   "painlessMesh-commandBridge"
+
+Scheduler userScheduler;
+painlessMesh mesh;
+WiFiClient wifiClient;
+PubSubClient mqttClient(wifiClient);
+MqttCommandBridge* commandBridge;
+MeshTopologyReporter* topologyReporter;
+MeshEventPublisher* eventPublisher;
+
+// Task for MQTT reconnection
+Task taskMqttReconnect(TASK_SECOND * 5, TASK_FOREVER, []() {
+  if (!mqttClient.connected()) {
+    Serial.println("MQTT disconnected, reconnecting...");
+    if (mqttClient.connect(MQTT_CLIENT_ID)) {
+      Serial.println("MQTT reconnected!");
+      commandBridge->begin(); // Re-subscribe to topics
+    } else {
+      Serial.printf("MQTT reconnect failed, rc=%d\n", mqttClient.state());
+    }
+  }
+});
+
+// Task for periodic gateway status
+Task taskGatewayStatus(TASK_MINUTE, TASK_FOREVER, []() {
+  if (mqttClient.connected()) {
+    DynamicJsonDocument status(512);
+    status["gateway_id"] = mesh.getNodeId();
+    status["status"] = "online";
+    status["uptime"] = millis() / 1000;
+    status["free_memory"] = ESP.getFreeHeap();
+```
+
+## mqttStatusBridge
+
+```cpp
+//************************************************************
+// Phase 2: MQTT Status Bridge Example
+//
+// This example demonstrates the MQTT Status Bridge feature,
+// which publishes comprehensive mesh status to MQTT topics
+// for professional monitoring with tools like:
+// - Grafana
+// - InfluxDB
+// - Prometheus
+// - Home Assistant
+// - Node-RED
+//
+// MQTT Topics Published:
+// - mesh/status/nodes      - List of all nodes in mesh
+// - mesh/status/topology   - Complete mesh topology JSON
+// - mesh/status/metrics    - Performance metrics
+// - mesh/status/alerts     - Active alerts
+// - mesh/status/node/{id}  - Per-node detailed status (optional)
+//
+// Requirements:
+// - ESP32 or ESP8266
+// - WiFi connection to external network (for MQTT broker)
+// - MQTT broker (e.g., Mosquitto, HiveMQ, AWS IoT)
+//************************************************************
+
+#include <Arduino.h>
+#include <painlessMesh.h>
+#include <PubSubClient.h>
+#include <WiFiClient.h>
+#include "mqtt_status_bridge.hpp"
+
+// Mesh configuration
+#define   MESH_PREFIX     "AlteriomMesh"
+#define   MESH_PASSWORD   "somethingSneaky"
+#define   MESH_PORT       5555
+
+// External WiFi configuration (for MQTT connection)
+#define   STATION_SSID     "YourAP_SSID"
+#define   STATION_PASSWORD "YourAP_PWD"
+
+// MQTT broker configuration
+#define   MQTT_BROKER_IP   "192.168.1.100"  // Change to your MQTT broker IP
+#define   MQTT_BROKER_PORT 1883
+#define   MQTT_CLIENT_ID   "painlessMesh_StatusBridge"
+
+#define HOSTNAME "MQTT_Status_Bridge"
+
+// Prototypes
+void receivedCallback(const uint32_t &from, const String &msg);
+void mqttCallback(char* topic, byte* payload, unsigned int length);
+```
+
+## mqttTopologyTest
+
+```cpp
+/**
+ * @file mqttTopologyTest.ino
+ * @brief Hardware test sketch for painlessMesh topology reporting with MQTT
+ * 
+ * This sketch tests mesh topology reporting according to @alteriom/mqtt-schema v0.5.0
+ * 
+ * HARDWARE REQUIREMENTS:
+ * - 3x ESP32 boards (or ESP8266, but ESP32 recommended)
+ * - MQTT broker accessible on network (e.g., Mosquitto)
+ * - USB cables for programming and Serial monitoring
+ * 
+ * TEST CONFIGURATION:
+ * - Node 1: Gateway (this sketch with IS_GATEWAY = true)
+ * - Node 2: Sensor node (this sketch with IS_GATEWAY = false, role = "sensor")
+ * - Node 3: Repeater node (this sketch with IS_GATEWAY = false, role = "repeater")
+ * 
+ * MQTT TOPICS TESTED:
+ * - alteriom/mesh/MESH-001/topology (full topology every 60s, incremental every 5s)
+ * - alteriom/mesh/MESH-001/events (node join/leave events)
+ * - alteriom/mesh/MESH-001/topology/response (GET_TOPOLOGY command response)
+ * - alteriom/mesh/MESH-001/command (receive GET_TOPOLOGY commands)
+ * 
+ * SCHEMA COMPLIANCE:
+ * - Device ID format: ALT-XXXXXXXXXXXX (uppercase hex)
+ * - Quality metrics: 0-100 range
+ * - RSSI values: negative dBm
+ * - Timestamps: ISO 8601 format
+ * - Envelope fields: schema_version, device_id, device_type, timestamp, firmware_version
+ * 
+ * TEST PROCEDURE:
+ * 1. Configure WiFi credentials (WIFI_SSID, WIFI_PASSWORD)
+ * 2. Configure MQTT broker (MQTT_BROKER, MQTT_PORT)
+ * 3. Flash Node 1 with IS_GATEWAY = true
+ * 4. Flash Node 2 with IS_GATEWAY = false, NODE_ROLE = "sensor"
+ * 5. Flash Node 3 with IS_GATEWAY = false, NODE_ROLE = "repeater"
+ * 6. Open Serial monitors for all 3 nodes
+ * 7. Wait for mesh formation (watch for "Node joined" messages)
+ * 8. Verify full topology published every 60s
+ * 9. Verify incremental updates on node join/leave
+ * 10. Send GET_TOPOLOGY command and verify response
+ * 
+ * EXPECTED BEHAVIOR:
+ * - All nodes join mesh within 30 seconds
+ * - Gateway publishes full topology every 60 seconds
+ * - Gateway publishes incremental updates within 5 seconds of node join/leave
+ * - All messages conform to @alteriom/mqtt-schema v0.5.0
+ * - Connection quality metrics are calculated correctly
+ * 
+ * @author Alteriom Development Team
+ * @date October 14, 2025
 ```
 
 ## namedMesh
