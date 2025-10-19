@@ -68,6 +68,7 @@ void setup() {
  * metrics.
  */
 
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
 #include "alteriom_sensor_package.hpp"
 #include "painlessMesh.h"
 
@@ -109,7 +110,6 @@ void setup() {
   mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
   mesh.onReceive(&receivedCallback);
   mesh.onNewConnection(&newConnectionCallback);
-  mesh.onChangedConnections(&changedConnectionCallback);
 ```
 
 ## alteriomPhase1
@@ -232,6 +232,7 @@ void setup() {
 // sensor node using custom packages with painlessMesh
 //************************************************************
 
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
 #include "alteriom_sensor_package.hpp"
 #include "painlessMesh.h"
 
@@ -274,7 +275,6 @@ void setup() {
   taskSendStatus.enable();
 
   // Initialize sensors (placeholder)
-  Serial.println("Alteriom Sensor Node initialized");
 ```
 
 ## basic
@@ -538,6 +538,7 @@ Task logServerTask(10000, TASK_FOREVER, []() {
 ## meshCommandNode
 
 ```cpp
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
 #include "painlessMesh.h"
 #include "alteriom_sensor_package.hpp"
 
@@ -587,7 +588,6 @@ void setup() {
     Serial.printf("Received from %u\n", from);
     
     // Parse message
-    JsonDocument doc;
 ```
 
 ## mqttBridge
@@ -649,6 +649,7 @@ void setup() {
 
 ```cpp
 #include <Arduino.h>
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
 #include "painlessMesh.h"
 #include <PubSubClient.h>
 #include "mqtt_command_bridge.hpp"
@@ -697,7 +698,6 @@ Task taskGatewayStatus(TASK_MINUTE, TASK_FOREVER, []() {
     status["gateway_id"] = mesh.getNodeId();
     status["status"] = "online";
     status["uptime"] = millis() / 1000;
-    status["free_memory"] = ESP.getFreeHeap();
 ```
 
 ## mqttStatusBridge
@@ -729,6 +729,7 @@ Task taskGatewayStatus(TASK_MINUTE, TASK_FOREVER, []() {
 //************************************************************
 
 #include <Arduino.h>
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
 #include <painlessMesh.h>
 #include <PubSubClient.h>
 #include <WiFiClient.h>
@@ -752,7 +753,6 @@ Task taskGatewayStatus(TASK_MINUTE, TASK_FOREVER, []() {
 
 // Prototypes
 void receivedCallback(const uint32_t &from, const String &msg);
-void mqttCallback(char* topic, byte* payload, unsigned int length);
 ```
 
 ## mqttTopologyTest
