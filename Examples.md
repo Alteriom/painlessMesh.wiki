@@ -112,6 +112,61 @@ void setup() {
   mesh.onReceive(&receivedCallback);
 ```
 
+## alteriomMetricsHealth
+
+```cpp
+/**
+ * Alteriom Metrics and Health Monitoring Node
+ * 
+ * This example demonstrates the new MetricsPackage (Type 204) and 
+ * HealthCheckPackage (Type 605) introduced in painlessMesh v1.7.7.
+ * 
+ * Features:
+ * - Comprehensive performance metrics collection
+ * - Proactive health monitoring with problem detection
+ * - Configurable collection intervals
+ * - Alert threshold detection
+ * - Memory leak detection
+ * - Network quality monitoring
+ * 
+ * Hardware: ESP32 or ESP8266
+ */
+
+#include "painlessMesh.h"
+#include "alteriom_sensor_package.hpp"
+
+using namespace alteriom;
+
+// Mesh Configuration
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "your_password"
+#define MESH_PORT       5555
+
+// Collection Intervals (milliseconds)
+#define METRICS_INTERVAL   30000  // 30 seconds
+#define HEALTH_INTERVAL    60000  // 60 seconds
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Tasks
+Task taskSendMetrics(METRICS_INTERVAL, TASK_FOREVER, &sendMetrics);
+Task taskSendHealth(HEALTH_INTERVAL, TASK_FOREVER, &sendHealthCheck);
+
+// Metrics tracking
+uint32_t loopCount = 0;
+uint32_t lastLoopCount = 0;
+uint32_t lastMetricsTime = 0;
+uint32_t maxLoopDuration = 0;
+uint32_t loopStartTime = 0;
+
+// Network statistics
+uint32_t totalBytesRx = 0;
+uint32_t totalBytesTx = 0;
+uint32_t totalPacketsRx = 0;
+uint32_t totalPacketsTx = 0;
+```
+
 ## alteriomPhase1
 
 ```cpp
