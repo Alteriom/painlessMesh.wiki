@@ -13,9 +13,12 @@ This document provides comprehensive instructions for releasing new versions of 
 # 2. Update CHANGELOG.md with your changes
 # Add your changes under the new version section
 
-# 3. Commit and trigger release
+# 3. Run the Release Agent to validate readiness
+./scripts/release-agent.sh
+
+# 4. If all checks pass, commit and trigger release
 git add library.properties library.json package.json CHANGELOG.md
-git commit -m "release: v1.6.1"
+git commit -m "release: v1.7.9 - Brief description"
 git push origin main
 ```
 
@@ -76,7 +79,7 @@ version=1.6.1
 
 The release workflow triggers on commits to `main` that:
 1. Modify `library.properties`, `library.json`, `package.json`, or `CHANGELOG.md`
-2. Have a commit message starting with `release:`
+2. Have version files modified OR commit message starting with `release:`
 
 ### What Gets Automated
 
@@ -277,6 +280,43 @@ Note: Manual changes may be overwritten by automatic synchronization.
 
 ## 🔧 Scripts Reference
 
+### `./scripts/release-agent.sh` ⭐ NEW
+
+**Comprehensive release validation and quality assurance.**
+
+The Release Agent performs 21+ automated checks to ensure release readiness:
+
+- ✅ Version consistency across all package files
+- ✅ CHANGELOG completeness and format validation
+- ✅ Build system configuration
+- ✅ Dependency validation
+- ✅ Git tag existence check
+- ✅ Release workflow configuration
+- ✅ Documentation link validation
+- ✅ Test suite status (when available)
+
+**Usage:**
+```bash
+./scripts/release-agent.sh           # Full validation
+./scripts/release-agent.sh --help    # Show help
+./scripts/release-agent.sh --version # Show version
+```
+
+**Benefits:**
+- 🎯 Catches issues before they reach CI/CD
+- 📊 Clear, color-coded output for easy scanning
+- 🔧 Specific solutions for each type of issue
+- 🚀 Comprehensive validation in under 5 seconds
+- ✨ Professional release summary with next steps
+
+**When to Use:**
+- Before every release commit
+- After making version changes
+- When troubleshooting release issues
+- As part of your local release workflow
+
+**See Also:** `.github/agents/release-agent.md` for complete documentation
+
 ### `./scripts/bump-version.sh`
 Updates version in all library files with consistency checks.
 
@@ -346,16 +386,25 @@ npm whoami
 
 **NPM/GitHub Packages Not Published Automatically**
 
-If the automated release ran but NPM and GitHub Packages weren't published, it's likely due to the commit message not matching the required pattern.
+The automated workflow triggers a release in two ways:
 
-The automated workflow requires the commit message to start with `release:` (lowercase with colon):
+1. **Automatic (Recommended)**: When version files are updated in a commit
+   - The workflow detects changes to `library.properties`, `library.json`, or `package.json`
+   - Automatically creates tag, release, and publishes packages when these files are modified
+   - Works seamlessly with PR merges and direct commits
+
+2. **Manual trigger**: Commit message starts with `release:` (lowercase with colon):
+
 ```bash
-# ✅ Correct - Will trigger NPM/GitHub Packages publishing
+# ✅ Correct - Will trigger full release
 git commit -m "release: v1.7.7 - Complete mqtt-schema implementation"
 
-# ❌ Wrong - Will create tag/release but skip NPM publishing  
-git commit -m "Release v1.7.7 - Complete mqtt-schema implementation"
+# ✅ Also works - Version file changes detected automatically
+# (No special commit message needed when library.properties/json/package.json are modified)
+git commit -m "Bump version to 1.7.8"
 ```
+
+**Note**: If version files weren't modified and commit message doesn't start with "release:", the workflow will skip publishing.
 
 **Solution: Use Manual Publishing Workflow**
 
