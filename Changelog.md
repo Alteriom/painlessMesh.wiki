@@ -19,119 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - TBD
 
-## [1.7.9] - 2025-11-08
-
-### Fixed
-
-- **CI/CD Pipeline** - Fixed submodule initialization failures and PlatformIO test configuration in GitHub Actions workflows
-  - Added explicit `submodules: recursive` to checkout action in CI workflow
-  - Added manual `git submodule update --init --recursive` step for robustness
-  - Ensures test dependencies (ArduinoJson and TaskScheduler) are properly initialized
-  - Fixes build failures where submodules were not available during CI runs
-  - Removed redundant matrix strategy from PlatformIO build test (script builds both platforms anyway)
-  - Changed PlatformIO tests from random to deterministic (tests critical examples: basic, alteriomSensorNode, alteriomMetricsHealth)
-  - Improved concurrency grouping to properly handle PR branch names and prevent premature cancellations
-  - Affects all workflows: ci.yml, release.yml, docs.yml
-
-- **Workflow Triggers** - Fixed duplicate CI runs and cancellation issues on PR branches
-  - Removed unnecessary `copilot/**` pattern from validate-release workflow branches filter
-  - Added explicit branch check in validate-release job condition to only run on main/develop
-  - Prevents validate-release workflow from running on PR branches
-  - Fixed concurrency grouping to use `github.head_ref` for PRs (branch name) instead of `github.ref` (commit SHA)
-  - Ensures proper workflow cancellation behavior and prevents confusion from cancelled runs
-
-- **Example Code** - Fixed compilation errors in alteriomMetricsHealth example
-  - Removed incorrect `userScheduler.size()` call (TaskScheduler API doesn't expose queue size)
-  - Replaced non-existent `toJsonString()` methods with proper JSON serialization pattern
-  - Updated deprecated `DynamicJsonDocument` to `JsonDocument` for ArduinoJson v7 compatibility
-  - Changed `msgType` from `uint8_t` to `uint16_t` to support message types > 255 (400, 604, 605)
-
-### Technical Details
-
-- GitHub Actions now properly initializes git submodules before build steps
-- Both automated checkout with `submodules: recursive` and manual initialization step included
-- Prevents "No such file or directory" errors for test/ArduinoJson and test/TaskScheduler
-- Critical fix for maintaining CI/CD reliability across all build and test workflows
-- Example code now uses proper serialization: `JsonDocument doc; JsonObject obj = doc.to<JsonObject>(); package.addTo(std::move(obj)); serializeJson(doc, msg);`
-
-## [1.7.8] - 2025-11-05
+## [1.7.8] - TBD
 
 ### Added
 
-- **MQTT Schema v0.7.3 Compliance** - Upgraded from v0.7.2 to v0.7.3
-  - Added `message_type` field to SensorPackage (Type 200)
-  - Added `message_type` field to StatusPackage (Type 202)
-  - Added `message_type` field to CommandPackage (Type 400)
-  - All packages now have `message_type` for 90% faster message classification
-  - Full alignment with @alteriom/mqtt-schema v0.7.3 specification
-
-### Added
-
-- **BRIDGE_TO_INTERNET.md** - Comprehensive documentation for bridging mesh networks to the Internet via WiFi router
-  - Complete code examples with AP+STA mode configuration
-  - WiFi channel matching requirements and best practices
-  - Links to working bridge examples (basic, MQTT, web server, enhanced MQTT)
-  - Architecture diagrams and forwarding patterns
-  - Troubleshooting and additional resources
-
-- **Enhanced StatusPackage** - New organization and sensor configuration fields
-  - Organization fields: `organizationId`, `organizationName`, `organizationDomain`
-  - Sensor configuration: `sensorTypes` array, `sensorConfig` JSON, `sensorInventory` array
-  - Separate JSON serialization keys for sensors data vs configuration
-  - CamelCase field naming convention for consistency
-
-- **API Design Guidelines** - `docs/API_DESIGN_GUIDELINES.md`
-  - Field naming conventions (camelCase, units in field names)
-  - Boolean naming patterns (`is`, `has`, `should`, `can`)
-  - Time field naming with units (`_ms`, `_s`, `_us` suffixes)
-  - Serialization patterns and consistency rules
-  - Comprehensive validation tests
-
-- **Manual Publishing Workflow** - `.github/workflows/manual-publish.yml`
-  - On-demand NPM and GitHub Packages publishing
-  - Fixes cases where automated release doesn't trigger package publication
-  - Configurable options for selective publishing
+- TBD
 
 ### Changed
 
-- **Time Field Naming Convention** - Consistent unit suffixes across all packages
-  - `collectionTimestamp` → `collectionTimestamp_ms`
-  - `avgResponseTime` → `avgResponseTime_us`
-  - `estimatedTimeToFailure` → `estimatedTimeToFailure_s`
-  - All time fields now include explicit units in field names
-  - Documentation: `docs/architecture/TIME_FIELD_NAMING.md`
-
-- **StatusPackage JSON Structure** - Improved field organization
-  - Sensor data uses `sensors` key (array of readings)
-  - Sensor configuration uses separate keys (`sensorTypes`, `sensorConfig`, `sensorInventory`)
-  - No key collisions between runtime data and configuration
-  - Unconditional serialization for predictable JSON structure
-
-- **MQTT Retry Logic** - Fixed serialization to include all retry fields
-  - Proper condition for including retry configuration
-  - Epsilon comparison for floating-point backoff multiplier
+- TBD
 
 ### Fixed
 
-- **CI Pipeline** - Made validate-release depend on CI completion
-  - Prevents release validation from running before tests complete
-  - Ensures all tests pass before release can proceed
-
-- **ArduinoJson API** - Updated deprecated API usage
-  - Fixed deprecated JsonVariant::is<JsonObject>() calls
-  - Updated to ArduinoJson 7.x compatible patterns
-  - Code formatting improvements
-
-- **ESP8266 Compatibility** - Fixed `getDeviceId()` function
-  - Added proper ESP8266 implementation in mqttTopologyTest
-  - Platform-specific device ID retrieval
-
-- **Documentation** - Multiple improvements
-  - Fixed v1.7.7 release date in documentation
-  - Added comprehensive mqtt-schema v0.7.2+ message type codes table
-  - Corrected CommandPackage type number (400, not 201)
-  - Enhanced Alteriom Extensions section in README
-  - Added GitHub Packages authentication for npm install
+- TBD
 
 ## [1.7.7] - 2025-11-05
 
