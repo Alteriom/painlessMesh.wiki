@@ -402,6 +402,10 @@ void setup() {
 // - Creates mesh network on the same channel as router
 // - No manual channel configuration required
 // - Automatically sets itself as root node
+// - Broadcasts bridge status to mesh (Type 610 - BRIDGE_STATUS)
+//   - Reports Internet connectivity status
+//   - Updates every 30 seconds by default
+//   - Enables nodes to implement failover and queueing logic
 //
 // For more details, see BRIDGE_TO_INTERNET.md
 //************************************************************
@@ -434,12 +438,63 @@ void setup() {
   // 2. Initialize mesh on the detected channel
   // 3. Set this node as root
   // 4. Maintain router connection
+  // 5. Start broadcasting bridge status (Type 610) every 30 seconds
   mesh.initAsBridge(MESH_PREFIX, MESH_PASSWORD,
-                    ROUTER_SSID, ROUTER_PASSWORD,
-                    &userScheduler, MESH_PORT);
+```
 
-  // Setup over the air update support
-  mesh.initOTAReceive("bridge");
+## bridgeAwareSensorNode
+
+```cpp
+//************************************************************
+// Bridge-Aware Sensor Node Example
+//
+// This example demonstrates how to use the bridge status
+// callback feature to implement intelligent message queueing.
+//
+// Features:
+// - Monitors bridge Internet connectivity status
+// - Queues critical messages when Internet is unavailable
+// - Automatically sends queued messages when Internet returns
+// - Implements failover logic for multiple bridges
+//
+// Use case: Fish farm monitoring system that needs to ensure
+// critical alarms are delivered even during Internet outages
+//************************************************************
+
+#include "painlessTaskOptions.h"  // Must be first to configure TaskScheduler
+#include <TaskScheduler.h>  // Required for LDF to find TaskScheduler dependency
+#include "alteriom_sensor_package.hpp"
+#include "painlessMesh.h"
+
+#define MESH_PREFIX "AlteriomMesh"
+#define MESH_PASSWORD "somethingSneaky"
+#define MESH_PORT 5555
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Alteriom package handlers
+using namespace alteriom;
+
+// Message queue for offline mode
+struct QueuedMessage {
+  uint32_t timestamp;
+  bool isCritical;
+  SensorPackage data;
+};
+
+std::vector<QueuedMessage> messageQueue;
+const size_t MAX_QUEUE_SIZE = 100;  // Prevent memory overflow
+
+// Bridge connectivity tracking
+bool internetAvailable = false;
+uint32_t primaryBridgeId = 0;
+
+// Simulation variables
+float currentTemperature = 25.0;
+float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
+
+// Function prototypes
 ```
 
 ## echoNode
