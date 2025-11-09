@@ -1030,6 +1030,116 @@ class NamePackage : public painlessmesh::plugin::NeighbourPackage {
   }
 ```
 
+## ntpTimeSyncBridge
+
+```cpp
+/**
+ * @file ntpTimeSyncBridge.ino
+ * @brief Example: Bridge node with NTP time synchronization
+ * 
+ * This example demonstrates a bridge node that:
+ * 1. Connects to WiFi router (bridge mode)
+ * 2. Queries NTP server for accurate time
+ * 3. Broadcasts NTP time to mesh nodes via NTPTimeSyncPackage
+ * 
+ * Regular mesh nodes can receive this broadcast and sync their local time,
+ * eliminating the need for each node to query NTP individually.
+ */
+
+#include "painlessMesh.h"
+#include "examples/alteriom/alteriom_sensor_package.hpp"
+
+// Mesh configuration
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "your_mesh_password"
+#define MESH_PORT       5555
+
+// WiFi router configuration (for bridge)
+#define ROUTER_SSID     "your_router_ssid"
+#define ROUTER_PASSWORD "your_router_password"
+
+// NTP configuration
+#define NTP_SERVER      "pool.ntp.org"
+#define NTP_OFFSET      0      // Timezone offset in seconds (0 = UTC)
+#define NTP_INTERVAL    60000  // Update interval in milliseconds
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+using namespace alteriom;
+
+// Task to broadcast NTP time periodically
+Task taskBroadcastNTP(NTP_INTERVAL, TASK_FOREVER, [](){
+  // Create NTP time sync package
+  auto pkg = NTPTimeSyncPackage();
+  pkg.from = mesh.getNodeId();
+  
+  // Get NTP time from mesh (if available)
+  pkg.ntpTime = mesh.getNodeTime() / 1000000;  // Convert to seconds
+  pkg.accuracy = 50;  // Estimate 50ms uncertainty
+  pkg.source = NTP_SERVER;
+  pkg.timestamp = millis();
+  
+  // Serialize and broadcast to mesh
+  String msg = pkg.toJson();
+  mesh.sendBroadcast(msg);
+```
+
+## ntpTimeSyncNode
+
+```cpp
+/**
+ * @file ntpTimeSyncNode.ino
+ * @brief Example: Regular mesh node receiving NTP time from bridge
+ * 
+ * This example demonstrates a regular mesh node that:
+ * 1. Connects to the mesh network
+ * 2. Listens for NTP time broadcasts from bridge nodes
+ * 3. Updates local time when NTP sync is received
+ * 4. Optionally syncs RTC module if available
+ * 
+ * No Internet connection needed - time is received from bridge!
+ */
+
+#include "painlessMesh.h"
+#include "examples/alteriom/alteriom_sensor_package.hpp"
+
+// Mesh configuration
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "your_mesh_password"
+#define MESH_PORT       5555
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+using namespace alteriom;
+
+// Track last time sync
+uint32_t lastNTPSync = 0;
+uint32_t ntpSyncCount = 0;
+
+// Received callback - handle incoming messages
+void receivedCallback(uint32_t from, String& msg) {
+  // Parse JSON message
+  DynamicJsonDocument doc(1024);
+  DeserializationError error = deserializeJson(doc, msg);
+  
+  if (error) {
+    Serial.printf("JSON parse error: %s\n", error.c_str());
+    return;
+  }
+  
+  JsonObject obj = doc.as<JsonObject>();
+  uint16_t msgType = obj["type"];
+  
+  // Check if this is an NTP time sync message
+  if (msgType == 614) {
+    // Deserialize NTP time sync package
+    auto pkg = NTPTimeSyncPackage(obj);
+    
+    Serial.printf("\n=== NTP Time Sync Received ===\n");
+```
+
 ## otaReceiver
 
 ```cpp
