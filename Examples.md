@@ -552,6 +552,61 @@ Task taskSendStatus(30000, TASK_FOREVER, [](){
   
 ```
 
+## diagnosticsExample
+
+```cpp
+/**
+ * painlessMesh Diagnostics API Example
+ * 
+ * This example demonstrates the enhanced diagnostics API for bridge operations.
+ * It shows how to:
+ * - Enable diagnostics tracking
+ * - Get bridge status information
+ * - Monitor election history
+ * - Test bridge connectivity
+ * - Generate diagnostic reports
+ * - Export topology for visualization
+ * 
+ * Hardware: ESP32 or ESP8266
+ * 
+ * Usage:
+ * 1. Upload to multiple devices
+ * 2. Configure one device as a bridge (see bridgeExample)
+ * 3. Regular nodes will use this diagnostics API to monitor mesh health
+ * 4. Open Serial Monitor to see diagnostic information
+ */
+
+#include "painlessMesh.h"
+
+#define   MESH_PREFIX     "DiagnosticsMesh"
+#define   MESH_PASSWORD   "diagnostic123"
+#define   MESH_PORT       5555
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Task to periodically print diagnostics
+Task taskPrintDiagnostics(30000, TASK_FOREVER, []() {
+  Serial.println("\n" + mesh.getDiagnosticReport());
+});
+
+// Task to test bridge connectivity
+Task taskTestBridge(60000, TASK_FOREVER, []() {
+  Serial.println("\n=== Testing Bridge Connectivity ===");
+  auto result = mesh.testBridgeConnectivity();
+  
+  if (result.success) {
+    Serial.printf("✓ Bridge test PASSED: %s\n", result.message.c_str());
+    Serial.printf("  Latency: %u ms\n", result.latencyMs);
+    Serial.printf("  Internet available: %s\n", result.internetReachable ? "Yes" : "No");
+  } else {
+    Serial.printf("✗ Bridge test FAILED: %s\n", result.message.c_str());
+  }
+});
+
+// Task to monitor bridge status
+```
+
 ## echoNode
 
 ```cpp
