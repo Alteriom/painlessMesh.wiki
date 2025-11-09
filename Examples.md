@@ -1140,6 +1140,61 @@ void setup() {
 
 ```
 
+## rtcIntegration
+
+```cpp
+//************************************************************
+// RTC Integration Example
+//
+// This example demonstrates how to use RTC (Real-Time Clock)
+// modules with painlessMesh for accurate offline timekeeping.
+//
+// When Internet/bridge is unavailable, nodes can still maintain
+// accurate timestamps using a local RTC module.
+//
+// Supported RTC modules:
+// - DS3231, DS1307 (I2C)
+// - PCF8523, PCF8563 (I2C)
+// - ESP32 internal RTC
+//
+// This example uses DS3231 with the RTClib library.
+// Install: https://github.com/adafruit/RTClib
+//************************************************************
+
+#include "painlessMesh.h"
+#include <RTClib.h>  // Adafruit RTClib for DS3231
+
+#define MESH_PREFIX     "AlteriomMesh"
+#define MESH_PASSWORD   "somethingSneaky"
+#define MESH_PORT       5555
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// DS3231 RTC instance
+RTC_DS3231 rtc;
+
+// RTC Interface implementation for DS3231
+class DS3231Interface : public painlessmesh::rtc::RTCInterface {
+private:
+  RTC_DS3231* rtcDevice;
+  
+public:
+  DS3231Interface(RTC_DS3231* device) : rtcDevice(device) {}
+  
+  bool begin() override {
+    if (!rtcDevice->begin()) {
+      Serial.println("Couldn't find RTC");
+      return false;
+    }
+    
+    // Check if RTC lost power and needs time set
+    if (rtcDevice->lostPower()) {
+      Serial.println("RTC lost power, time needs to be set!");
+      // Note: Time will be set via NTP when Internet available
+    }
+```
+
 ## startHere
 
 ```cpp
