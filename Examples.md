@@ -497,6 +497,61 @@ float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
 // Function prototypes
 ```
 
+## bridge_failover
+
+```cpp
+//************************************************************
+// Bridge Failover with RSSI-Based Election Example
+//
+// This example demonstrates automatic bridge failover in painlessMesh.
+// When the primary bridge loses Internet connectivity, nodes automatically
+// hold an election to select a new bridge based on router signal strength.
+//
+// Hardware Required:
+// - ESP32 or ESP8266
+// - WiFi router with Internet connection
+//
+// Setup:
+// 1. Configure your mesh credentials (MESH_PREFIX, MESH_PASSWORD)
+// 2. Configure your router credentials (ROUTER_SSID, ROUTER_PASSWORD)
+// 3. Flash multiple nodes with this sketch
+// 4. Designate one as the initial bridge by calling mesh.initAsBridge()
+// 5. Other nodes will automatically participate in elections if bridge fails
+//
+// Features Demonstrated:
+// - Automatic bridge failure detection via heartbeats
+// - RSSI-based election protocol
+// - Deterministic winner selection with tiebreakers
+// - Seamless promotion to bridge role
+// - Bridge takeover announcements
+//
+//************************************************************
+
+#include "painlessMesh.h"
+
+// Mesh configuration
+#define MESH_PREFIX     "FishFarmMesh"
+#define MESH_PASSWORD   "securepass"
+#define MESH_PORT       5555
+
+// Router configuration (for bridge connectivity)
+#define ROUTER_SSID     "YourRouterSSID"
+#define ROUTER_PASSWORD "YourRouterPassword"
+
+// Set to true to make this node the initial bridge
+// Set to false for regular nodes that can become bridges via election
+#define INITIAL_BRIDGE  false
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Task to send periodic status messages
+Task taskSendStatus(30000, TASK_FOREVER, [](){
+  DynamicJsonDocument doc(256);
+  JsonObject obj = doc.to<JsonObject>();
+  
+```
+
 ## echoNode
 
 ```cpp
