@@ -1030,6 +1030,61 @@ Task taskGatewayStatus(TASK_MINUTE, TASK_FOREVER, []() {
  * @date October 14, 2025
 ```
 
+## multi_bridge
+
+```cpp
+//************************************************************
+// Multi-Bridge Example: Secondary Bridge Node
+//
+// This example demonstrates a secondary bridge (priority 5) in a
+// multi-bridge deployment. This provides hot standby redundancy
+// and can handle load if the primary bridge is busy.
+//
+// Features demonstrated:
+// - Secondary bridge with medium priority
+// - Hot standby mode (always ready)
+// - Automatic failover if primary fails
+// - Load balancing support
+//************************************************************
+
+#include "painlessMesh.h"
+
+#define MESH_PREFIX     "MultiBridgeMesh"
+#define MESH_PASSWORD   "meshpassword"
+#define MESH_PORT       5555
+
+// Secondary router connection (backup Internet or different ISP)
+#define ROUTER_SSID     "SecondaryRouter"
+#define ROUTER_PASSWORD "routerpass2"
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Task to display bridge coordination status
+Task taskBridgeStatus(10000, TASK_FOREVER, [](){
+  Serial.println("\n=== Secondary Bridge Status ===");
+  Serial.printf("Node ID: %u\n", mesh.getNodeId());
+  Serial.printf("Connected Nodes: %d\n", mesh.getNodeList().size());
+  
+  // Show all active bridges in the mesh
+  auto activeBridges = mesh.getActiveBridges();
+  Serial.printf("Active Bridges: %d\n", activeBridges.size());
+  for (auto bridgeId : activeBridges) {
+    Serial.printf("  - Bridge: %u%s\n", bridgeId, 
+                  (bridgeId == mesh.getNodeId()) ? " (ME)" : "");
+  }
+  
+  // Show recommended bridge for next message
+  uint32_t recommended = mesh.getRecommendedBridge();
+  Serial.printf("Recommended Bridge: %u\n", recommended);
+  
+  if (recommended == mesh.getNodeId()) {
+    Serial.println("⚠️  I AM THE ACTIVE BRIDGE (primary likely failed!)");
+  } else {
+    Serial.println("✓ Standby mode - primary bridge is active");
+  }
+```
+
 ## namedMesh
 
 ```cpp
