@@ -1305,6 +1305,61 @@ void setup() {
 
 ```
 
+## queued_alarms
+
+```cpp
+//************************************************************
+// Queued Alarms Example - Message Queueing for Offline Mode
+//
+// Demonstrates priority-based message queueing for critical alarms
+// when Internet connection is unavailable. Perfect for IoT systems
+// that cannot afford to lose critical data.
+//
+// Use Case: Fish farm dissolved oxygen monitoring
+// - CRITICAL alarms (low O2) must never be lost
+// - Queue messages during Internet outages
+// - Automatic delivery when connection restored
+//
+// Hardware: ESP32 or ESP8266
+//************************************************************
+
+#include "painlessMesh.h"
+
+// Mesh configuration
+#define   MESH_PREFIX     "FishFarmMesh"
+#define   MESH_PASSWORD   "somethingSneaky"
+#define   MESH_PORT       5555
+
+// Router credentials for bridge node
+#define   ROUTER_SSID     "YourWiFiSSID"
+#define   ROUTER_PASSWORD "YourWiFiPassword"
+
+// Sensor thresholds (mg/L for dissolved oxygen)
+#define   CRITICAL_O2_THRESHOLD  3.0
+#define   WARNING_O2_THRESHOLD   5.0
+
+// Queue configuration
+#define   MAX_QUEUE_SIZE  500
+#define   QUEUE_PRUNE_AGE (24 * 60 * 60 * 1000)  // 24 hours in ms
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+bool offlineMode = false;
+uint32_t lastO2Check = 0;
+uint32_t lastQueuePrune = 0;
+
+// Simulated sensor reading (replace with actual sensor code)
+float readDissolvedOxygenSensor() {
+  // In real application, read from actual sensor
+  // For demo, simulate varying O2 levels
+  static float o2Level = 7.0;
+  o2Level += random(-20, 20) / 10.0;  // +/- 2.0 mg/L variation
+  o2Level = constrain(o2Level, 2.0, 10.0);
+  return o2Level;
+}
+```
+
 ## rtcIntegration
 
 ```cpp
