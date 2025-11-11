@@ -1360,6 +1360,61 @@ void setup() {
 
 ```
 
+## priority
+
+```cpp
+/**
+ * Basic Priority Messaging Example for painlessMesh
+ * 
+ * Demonstrates how to send messages with different priority levels.
+ * 
+ * Priority levels:
+ * - PRIORITY_CRITICAL (0): Life/safety critical messages (alarms, emergencies)
+ * - PRIORITY_HIGH (1): Important commands and status requests
+ * - PRIORITY_NORMAL (2): Regular sensor data and routine updates (default)
+ * - PRIORITY_LOW (3): Non-essential telemetry and debug logs
+ * 
+ * Hardware: ESP32 or ESP8266
+ */
+
+#include "painlessMesh.h"
+
+#define MESH_PREFIX     "PriorityMeshDemo"
+#define MESH_PASSWORD   "somethingSneaky"
+#define MESH_PORT       5555
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Task to send regular sensor data (NORMAL priority)
+Task taskSensorData(5000, TASK_FOREVER, []() {
+    String sensorData = "{\"type\":\"sensor\",\"temp\":23.5,\"humidity\":45}";
+    
+    // Send with NORMAL priority (default)
+    mesh.sendBroadcast(sensorData, 2);  // Priority level 2 = NORMAL
+    
+    Serial.println("Sent sensor data (NORMAL priority)");
+});
+
+// Task to send status updates (HIGH priority)
+Task taskStatusUpdate(10000, TASK_FOREVER, []() {
+    String status = "{\"type\":\"status\",\"online\":true,\"uptime\":" + String(millis()) + "}";
+    
+    // Send with HIGH priority
+    mesh.sendBroadcast(status, 1);  // Priority level 1 = HIGH
+    
+    Serial.println("Sent status update (HIGH priority)");
+});
+
+// Task to send low-priority debug logs
+Task taskDebugLog(15000, TASK_FOREVER, []() {
+    String debug = "{\"type\":\"debug\",\"freeHeap\":" + String(ESP.getFreeHeap()) + "}";
+    
+    // Send with LOW priority
+    mesh.sendBroadcast(debug, 3);  // Priority level 3 = LOW
+    
+```
+
 ## queued_alarms
 
 ```cpp
