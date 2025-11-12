@@ -1191,8 +1191,8 @@ Task taskBroadcastNTP(NTP_INTERVAL, TASK_FOREVER, [](){
   pkg.timestamp = millis();
   
   // Serialize and broadcast to mesh
-  String msg = pkg.toJson();
-  mesh.sendBroadcast(msg);
+  JsonDocument doc;
+  JsonObject obj = doc.to<JsonObject>();
 ```
 
 ## ntpTimeSyncNode
