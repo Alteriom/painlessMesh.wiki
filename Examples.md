@@ -1157,7 +1157,7 @@ class NamePackage : public painlessmesh::plugin::NeighbourPackage {
  */
 
 #include "painlessMesh.h"
-#include "examples/alteriom/alteriom_sensor_package.hpp"
+#include "alteriom_sensor_package.hpp"
 
 // Mesh configuration
 #define MESH_PREFIX     "AlteriomMesh"
@@ -1212,7 +1212,7 @@ Task taskBroadcastNTP(NTP_INTERVAL, TASK_FOREVER, [](){
  */
 
 #include "painlessMesh.h"
-#include "examples/alteriom/alteriom_sensor_package.hpp"
+#include "alteriom_sensor_package.hpp"
 
 // Mesh configuration
 #define MESH_PREFIX     "AlteriomMesh"
