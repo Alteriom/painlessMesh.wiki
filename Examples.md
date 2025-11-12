@@ -511,14 +511,26 @@ float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
 // - ESP32 or ESP8266
 // - WiFi router with Internet connection
 //
-// Setup:
+// Setup Options:
+//
+// OPTION A - Auto-Election Mode (Recommended):
 // 1. Configure your mesh credentials (MESH_PREFIX, MESH_PASSWORD)
 // 2. Configure your router credentials (ROUTER_SSID, ROUTER_PASSWORD)
-// 3. Flash multiple nodes with this sketch
-// 4. Designate one as the initial bridge by calling mesh.initAsBridge()
-// 5. Other nodes will automatically participate in elections if bridge fails
+// 3. Keep INITIAL_BRIDGE = false on ALL nodes
+// 4. Flash multiple nodes with this sketch
+// 5. After startup (~60 seconds), nodes will automatically elect a bridge
+//    based on best router signal strength (RSSI)
+//
+// OPTION B - Pre-Designated Bridge Mode:
+// 1. Configure your mesh credentials (MESH_PREFIX, MESH_PASSWORD)
+// 2. Configure your router credentials (ROUTER_SSID, ROUTER_PASSWORD)
+// 3. Set INITIAL_BRIDGE = true on ONE node (your designated bridge)
+// 4. Keep INITIAL_BRIDGE = false on all other nodes
+// 5. Flash the nodes - designated bridge starts immediately
+// 6. If designated bridge fails, others will hold election
 //
 // Features Demonstrated:
+// - Automatic bridge election when no bridge exists
 // - Automatic bridge failure detection via heartbeats
 // - RSSI-based election protocol
 // - Deterministic winner selection with tiebreakers
@@ -538,18 +550,6 @@ float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
 #define ROUTER_SSID     "YourRouterSSID"
 #define ROUTER_PASSWORD "YourRouterPassword"
 
-// Set to true to make this node the initial bridge
-// Set to false for regular nodes that can become bridges via election
-#define INITIAL_BRIDGE  false
-
-Scheduler userScheduler;
-painlessMesh mesh;
-
-// Task to send periodic status messages
-Task taskSendStatus(30000, TASK_FOREVER, [](){
-  DynamicJsonDocument doc(256);
-  JsonObject obj = doc.to<JsonObject>();
-  
 ```
 
 ## diagnosticsExample
