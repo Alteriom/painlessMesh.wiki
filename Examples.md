@@ -439,7 +439,7 @@ void setup() {
   // 3. Set this node as root
   // 4. Maintain router connection
   // 5. Start broadcasting bridge status (Type 610) every 30 seconds
-  mesh.initAsBridge(MESH_PREFIX, MESH_PASSWORD,
+  bool bridgeSuccess = mesh.initAsBridge(MESH_PREFIX, MESH_PASSWORD,
 ```
 
 ## bridgeAwareSensorNode
