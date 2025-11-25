@@ -456,9 +456,13 @@ void setup() {
 // - Queues critical messages when Internet is unavailable
 // - Automatically sends queued messages when Internet returns
 // - Implements failover logic for multiple bridges
+// - Automatic channel detection for bridge discovery
 //
 // Use case: Fish farm monitoring system that needs to ensure
 // critical alarms are delivered even during Internet outages
+//
+// Important: Uses channel=0 for auto-detection to discover
+// bridges operating on the router's WiFi channel.
 //************************************************************
 
 #include "painlessTaskOptions.h"  // Must be first to configure TaskScheduler
@@ -491,10 +495,6 @@ bool internetAvailable = false;
 uint32_t primaryBridgeId = 0;
 
 // Simulation variables
-float currentTemperature = 25.0;
-float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
-
-// Function prototypes
 ```
 
 ## bridge_failover
@@ -536,6 +536,12 @@ float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
 // - Deterministic winner selection with tiebreakers
 // - Seamless promotion to bridge role
 // - Bridge takeover announcements
+// - Automatic mesh channel detection for bridge discovery
+//
+// Important Note:
+// Regular nodes MUST use channel auto-detection (channel=0) to discover
+// bridges that are operating on the router's WiFi channel. The example
+// automatically uses channel=0 for this purpose.
 //
 //************************************************************
 
@@ -544,12 +550,6 @@ float currentOxygenLevel = 7.5;  // mg/L - critical threshold is 5.0
 // Mesh configuration
 #define MESH_PREFIX     "FishFarmMesh"
 #define MESH_PASSWORD   "securepass"
-#define MESH_PORT       5555
-
-// Router configuration (for bridge connectivity)
-#define ROUTER_SSID     "YourRouterSSID"
-#define ROUTER_PASSWORD "YourRouterPassword"
-
 ```
 
 ## diagnosticsExample
