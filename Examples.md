@@ -1580,6 +1580,61 @@ public:
     }
 ```
 
+## sharedGateway
+
+```cpp
+//************************************************************
+// Shared Gateway Example
+//
+// This example demonstrates the Shared Gateway Mode feature of painlessMesh.
+// Unlike the Bridge Mode where only one node connects to the router,
+// Shared Gateway Mode allows ALL nodes to connect to the same WiFi router
+// while maintaining mesh connectivity.
+//
+// Key Features:
+// - All nodes operate in AP+STA mode simultaneously
+// - All nodes connect to the same WiFi router
+// - Mesh and router operate on the same channel for reliability
+// - Automatic router reconnection if connection is lost
+// - Each node can independently access the Internet
+//
+// Use Cases:
+// - Industrial sensor networks where all nodes are within router range
+// - Smart building systems requiring redundant Internet access
+// - Fish farm monitoring where any node can send critical alarms to cloud
+// - Remote monitoring stations with shared WiFi infrastructure
+//
+// Hardware Requirements:
+// - ESP32 or ESP8266
+// - WiFi router within range of all nodes
+//
+// How It Works:
+// 1. Each node connects to the router to detect its WiFi channel
+// 2. Mesh network is initialized on the same channel as the router
+// 3. Router connection is re-established using stationManual()
+// 4. Periodic monitoring ensures automatic reconnection if router is lost
+//
+// For more details, see docs/design/SHARED_GATEWAY_DESIGN.md
+//
+//************************************************************
+#include "painlessMesh.h"
+
+// ============================================
+// Mesh Network Configuration
+// ============================================
+// These settings must match across all nodes in your mesh network
+#define MESH_PREFIX     "SharedGatewayMesh"  // Mesh network name (SSID prefix)
+#define MESH_PASSWORD   "meshPassword123"    // Mesh network password
+#define MESH_PORT       5555                 // TCP port for mesh communication
+
+// ============================================
+// Router Configuration
+// ============================================
+// Configure these to match your WiFi router settings
+// All nodes in the mesh will connect to this same router
+#define ROUTER_SSID     "YourRouterSSID"     // Your WiFi router name
+```
+
 ## startHere
 
 ```cpp
