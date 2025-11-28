@@ -1635,6 +1635,61 @@ public:
 #define ROUTER_SSID     "YourRouterSSID"     // Your WiFi router name
 ```
 
+## sharedGatewayHTTP
+
+```cpp
+//************************************************************
+// Advanced HTTP Client with Shared Gateway Mode Example
+//
+// This example demonstrates how to use shared gateway mode with painlessMesh
+// to send HTTP/HTTPS requests to external APIs. It showcases:
+//
+// Key Features:
+// 1. Shared gateway mode - all nodes connect to the same router
+// 2. HTTP/HTTPS POST requests to external APIs
+// 3. GatewayDataPackage for mesh routing with message tracking
+// 4. GatewayAckPackage for delivery confirmations
+// 5. Automatic failover when Internet connection is lost
+// 6. Priority levels for messages (CRITICAL, HIGH, NORMAL, LOW)
+// 7. Status monitoring and debugging
+//
+// Architecture:
+//
+//     ┌─────────────────────────────────────────────────┐
+//     │                   Internet                      │
+//     │            (api.example.com)                    │
+//     └──────────────────────┬──────────────────────────┘
+//                            │
+//                      WiFi Router
+//          ┌─────────────────┼─────────────────┐
+//          │                 │                 │
+//      Node A            Node B            Node C
+//      (HTTP Client)     (HTTP Client)     (HTTP Client)
+//      [AP+STA]          [AP+STA]          [AP+STA]
+//          │                 │                 │
+//          └─────────────────┼─────────────────┘
+//                      Mesh Network
+//
+// Hardware Requirements:
+// - ESP32 or ESP8266
+// - WiFi router within range of all nodes
+// - Internet connectivity for external API access
+//
+// Use Cases:
+// - IoT sensor data upload to cloud services
+// - Fish farm monitoring with redundant cloud reporting
+// - Industrial sensor networks with cloud aggregation
+// - Smart building systems with external API integration
+//
+//************************************************************
+
+#include "painlessMesh.h"
+#include "painlessmesh/gateway.hpp"
+
+// Platform-specific HTTP client includes
+#ifdef ESP32
+```
+
 ## startHere
 
 ```cpp
