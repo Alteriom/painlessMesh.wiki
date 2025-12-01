@@ -207,6 +207,8 @@ void setup() {
 // - Seamless promotion to bridge role
 // - Bridge takeover announcements
 // - Automatic mesh channel detection for bridge discovery
+// - Isolated node retry: Nodes that fail initial bridge setup will
+//   periodically retry connecting to the router when no mesh is found
 //
 // Important Note:
 // Regular nodes MUST use channel auto-detection (channel=0) to discover
@@ -218,8 +220,6 @@ void setup() {
 #include "painlessMesh.h"
 
 // Mesh configuration
-#define MESH_PREFIX     "FishFarmMesh"
-#define MESH_PASSWORD   "securepass"
 ```
 
 ## logClient
