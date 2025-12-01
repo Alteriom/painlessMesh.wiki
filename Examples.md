@@ -177,6 +177,27 @@ void setup() {
 // When the primary bridge loses Internet connectivity, nodes automatically
 // hold an election to select a new bridge based on router signal strength.
 //
+// IMPORTANT - UNDERSTANDING INTERNET CONNECTIVITY:
+// ================================================
+// The mesh.hasInternetConnection() method checks if a GATEWAY (bridge) node
+// has Internet access - it does NOT mean THIS node can make HTTP requests!
+//
+// Regular mesh nodes do NOT have direct IP routing to the Internet.
+// They only communicate via the painlessMesh protocol (node-to-node).
+//
+// To send data to the Internet from a regular node:
+//   1. Use mesh.sendToInternet() to route through a gateway
+//   2. Use initAsSharedGateway() so all nodes have router access
+//      NOTE: initAsSharedGateway() requires ROUTER credentials:
+//      mesh.initAsSharedGateway(MESH_PREFIX, MESH_PASSWORD,
+//                               ROUTER_SSID, ROUTER_PASSWORD,  // Router creds required!
+//                               &userScheduler, MESH_PORT);
+//   3. Send mesh messages to bridge node which handles Internet comms
+//
+// DON'T DO THIS on regular mesh nodes:
+//   HTTPClient http;
+//   http.begin("https://api.example.com");  // FAILS with "connection refused"
+//
 // Hardware Required:
 // - ESP32 or ESP8266
 // - WiFi router with Internet connection
@@ -199,27 +220,6 @@ void setup() {
 // 5. Flash the nodes - designated bridge starts immediately
 // 6. If designated bridge fails, others will hold election
 //
-// Features Demonstrated:
-// - Automatic bridge election when no bridge exists
-// - Automatic bridge failure detection via heartbeats
-// - RSSI-based election protocol
-// - Deterministic winner selection with tiebreakers
-// - Seamless promotion to bridge role
-// - Bridge takeover announcements
-// - Automatic mesh channel detection for bridge discovery
-// - Isolated node retry: Nodes that fail initial bridge setup will
-//   periodically retry connecting to the router when no mesh is found
-//
-// Important Note:
-// Regular nodes MUST use channel auto-detection (channel=0) to discover
-// bridges that are operating on the router's WiFi channel. The example
-// automatically uses channel=0 for this purpose.
-//
-//************************************************************
-
-#include "painlessMesh.h"
-
-// Mesh configuration
 ```
 
 ## logClient
@@ -605,6 +605,61 @@ Task taskDebugLog(15000, TASK_FOREVER, []() {
     // Send with LOW priority
     mesh.sendBroadcast(debug, 3);  // Priority level 3 = LOW
     
+```
+
+## sendToInternet
+
+```cpp
+//************************************************************
+// sendToInternet Example - WhatsApp/Callmebot Integration
+//
+// This example demonstrates how to use mesh.sendToInternet() to send
+// messages to Internet endpoints (like WhatsApp via Callmebot) from
+// ANY node in the mesh network - not just the bridge/gateway.
+//
+// IMPORTANT:
+// Regular mesh nodes do NOT have direct IP routing to the Internet.
+// The sendToInternet() API routes your data THROUGH a gateway node
+// that has Internet access. This is different from making direct
+// HTTP requests (which would fail on regular mesh nodes).
+//
+// How it works:
+// 1. Node calls mesh.sendToInternet() with destination URL and payload
+// 2. The mesh routes the request to a gateway node with Internet
+// 3. Gateway makes the actual HTTP request to the destination
+// 4. Gateway sends acknowledgment back through the mesh
+// 5. Your callback is invoked with the result
+//
+// Use Cases:
+// - Fish farm sensors sending O2 alarms to WhatsApp
+// - Industrial IoT sending alerts to cloud APIs
+// - Smart home sensors reporting to home automation servers
+//
+// Prerequisites:
+// - At least one node must be a bridge/gateway with Internet access
+// - OR use initAsSharedGateway() so all nodes have Internet
+// - Enable sendToInternet() after mesh.init(): mesh.enableSendToInternet()
+//
+// For Callmebot WhatsApp API:
+// - Get your API key from https://www.callmebot.com/blog/free-api-whatsapp-messages/
+// - Format: https://api.callmebot.com/whatsapp.php?phone=PHONE&apikey=KEY&text=MESSAGE
+//
+//************************************************************
+#include "painlessMesh.h"
+#include <WiFiClientSecure.h>
+
+// ============================================
+// Mesh Network Configuration
+// ============================================
+#define MESH_PREFIX     "SensorMesh"
+#define MESH_PASSWORD   "meshPassword123"
+#define MESH_PORT       5555
+
+// ============================================
+// Router Configuration (for bridge/gateway)
+// ============================================
+#define ROUTER_SSID     "YourRouterSSID"
+#define ROUTER_PASSWORD "YourRouterPassword"
 ```
 
 ## sharedGateway
