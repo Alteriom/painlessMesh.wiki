@@ -187,6 +187,9 @@ void setup() {
 //
 // To send data to the Internet from a regular node:
 //   1. Use mesh.sendToInternet() to route through a gateway
+//      - Call mesh.enableSendToInternet() on the sending node after mesh.init()
+//      - Bridge nodes (this example) do NOT need enableSendToInternet() - they route automatically
+//      - See examples/sendToInternet/sendToInternet.ino for complete usage
 //   2. Use initAsSharedGateway() so all nodes have router access
 //      NOTE: initAsSharedGateway() requires ROUTER credentials:
 //      mesh.initAsSharedGateway(MESH_PREFIX, MESH_PASSWORD,
@@ -217,9 +220,6 @@ void setup() {
 // 2. Configure your router credentials (ROUTER_SSID, ROUTER_PASSWORD)
 // 3. Set INITIAL_BRIDGE = true on ONE node (your designated bridge)
 // 4. Keep INITIAL_BRIDGE = false on all other nodes
-// 5. Flash the nodes - designated bridge starts immediately
-// 6. If designated bridge fails, others will hold election
-//
 ```
 
 ## logClient
@@ -636,30 +636,30 @@ Task taskDebugLog(15000, TASK_FOREVER, []() {
 // - Smart home sensors reporting to home automation servers
 //
 // Prerequisites:
-// - At least one node must be a bridge/gateway with Internet access
-// - OR use initAsSharedGateway() so all nodes have Internet
-// - Enable sendToInternet() after mesh.init(): mesh.enableSendToInternet()
+//
+// 1. GATEWAY SETUP (Choose one approach):
+//
+//    Option A - Dedicated Bridge (Recommended):
+//    - Use initAsBridge() on ONE node (see examples/bridge/bridge.ino)
+//    - The bridge node automatically handles Internet routing
+//
+//    Option B - Shared Gateway (All nodes have router access):
+//    - Use initAsSharedGateway() on ALL nodes (see examples/sharedGateway/sharedGateway.ino)
+//    - Requires ROUTER_SSID and ROUTER_PASSWORD on every node
+//    - All nodes connect directly to the router for Internet access
+//
+//    Option C - Failover Bridge (High Availability):
+//    - Use bridge_failover example unchanged (see examples/bridge_failover/bridge_failover.ino)
+//    - Automatically elects backup bridges if primary fails
+//    - Works as-is without any modifications needed!
+//
+// 2. SENDING NODE SETUP:
+//    - Call mesh.enableSendToInternet() AFTER mesh.init() on nodes that will SEND requests
+//    - Bridge nodes do NOT need to call enableSendToInternet() - they route automatically
+//    - This example shows how to enable it in the setup() function below
 //
 // For Callmebot WhatsApp API:
 // - Get your API key from https://www.callmebot.com/blog/free-api-whatsapp-messages/
-// - Format: https://api.callmebot.com/whatsapp.php?phone=PHONE&apikey=KEY&text=MESSAGE
-//
-//************************************************************
-#include "painlessMesh.h"
-#include <WiFiClientSecure.h>
-
-// ============================================
-// Mesh Network Configuration
-// ============================================
-#define MESH_PREFIX     "SensorMesh"
-#define MESH_PASSWORD   "meshPassword123"
-#define MESH_PORT       5555
-
-// ============================================
-// Router Configuration (for bridge/gateway)
-// ============================================
-#define ROUTER_SSID     "YourRouterSSID"
-#define ROUTER_PASSWORD "YourRouterPassword"
 ```
 
 ## sharedGateway
