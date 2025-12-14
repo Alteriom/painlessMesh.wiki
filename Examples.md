@@ -116,21 +116,30 @@ void setup() {
 
 ```cpp
 //************************************************************
-// Bridge Node Example - Automatic Channel Detection
+// Bridge Node Example - Automatic Channel Detection & Resilient Initialization
 //
-// This example demonstrates the new bridge-centric architecture that
+// This example demonstrates the bridge-centric architecture that
 // automatically detects the router's WiFi channel and configures the
 // mesh network accordingly.
 //
 // Features:
-// - Connects to router FIRST and auto-detects its channel
-// - Creates mesh network on the same channel as router
+// - Resilient initialization: Works even if router is unavailable at boot
+// - Automatically detects router channel when available
+// - Creates mesh network immediately (default channel if needed)
 // - No manual channel configuration required
 // - Automatically sets itself as root node
+// - Retries router connection in background if initially unavailable
 // - Broadcasts bridge status to mesh (Type 610 - BRIDGE_STATUS)
 //   - Reports Internet connectivity status
 //   - Updates every 30 seconds by default
 //   - Enables nodes to implement failover and queueing logic
+//
+// POWER-UP ORDER INDEPENDENCE (v1.9.7+):
+// The bridge now initializes successfully regardless of power-up order:
+// - Bridge can boot before router is ready
+// - Mesh nodes can connect immediately to bridge
+// - Router connection is established automatically when available
+// - No need to restart bridge when router becomes ready
 //
 // For more details, see BRIDGE_TO_INTERNET.md
 //
@@ -156,15 +165,6 @@ void setup() {
 // 3. Check for channel conflicts with other WiFi networks
 // 4. Try forgetting the network on your device and reconnecting
 // 5. Monitor serial output with CONNECTION debug level enabled
-//************************************************************
-#include "painlessMesh.h"
-
-// Mesh network configuration
-#define MESH_PREFIX "whateverYouLike"
-#define MESH_PASSWORD "somethingSneaky"
-#define MESH_PORT 5555
-
-// Router credentials
 ```
 
 ## bridge_failover
