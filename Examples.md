@@ -211,8 +211,8 @@ void setup() {
 //
 // To send data to the Internet from a regular node:
 //   1. Use mesh.sendToInternet() to route through a gateway
-//      - Call mesh.enableSendToInternet() on the sending node after mesh.init()
-//      - Bridge nodes (this example) do NOT need enableSendToInternet() - they route automatically
+//      - Call mesh.enableSendToInternet() AFTER mesh.init() on ALL nodes
+//      - This enables both sending (regular nodes) AND routing (bridge nodes)
 //      - See examples/sendToInternet/sendToInternet.ino for complete usage
 //   2. Use initAsSharedGateway() so all nodes have router access
 //      NOTE: initAsSharedGateway() requires ROUTER credentials:
@@ -654,8 +654,8 @@ Task taskDebugLog(15000, TASK_FOREVER, []() {
 //    - Works as-is without any modifications needed!
 //
 // 2. SENDING NODE SETUP:
-//    - Call mesh.enableSendToInternet() AFTER mesh.init() on nodes that will SEND requests
-//    - Bridge nodes do NOT need to call enableSendToInternet() - they route automatically
+//    - Call mesh.enableSendToInternet() AFTER mesh.init() on ALL nodes
+//    - This enables both sending (regular nodes) AND routing (bridge nodes)
 //    - This example shows how to enable it in the setup() function below
 //
 // For Callmebot WhatsApp API:
