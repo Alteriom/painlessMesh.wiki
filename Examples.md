@@ -6,55 +6,55 @@ This page provides practical examples of using painlessMesh.
 
 ```cpp
 //************************************************************
-// AlteriomPainlessMesh Example
+// AlteriomPainlessMesh – MPPT Charge Controller Example
 //
-// This example demonstrates how to use AlteriomPainlessMesh
-// with custom packages for sensor data, commands, and status
-// 
-// This is the primary example that matches the folder name
-// for Arduino Library Manager compatibility
+// This sketch shows how to use a custom package (MpptPackage)
+// to broadcast solar charge-controller telemetry over a
+// painlessMesh network.
+//
+// Hardware assumptions:
+//   - An MPPT charge controller connected via Serial / RS-485
+//     (e.g. Renegy, Epever, Victron BlueSolar, etc.)
+//   - ESP8266 or ESP32 running this firmware
+//
+// How it works:
+//   1. Every 10 seconds the node reads the charge controller
+//      and broadcasts an MpptPackage to all mesh nodes.
+//   2. Any node that receives an MpptPackage prints the values
+//      to Serial (bridge nodes can forward them to MQTT/HTTP).
+//   3. A CommandPackage handler is included so a bridge node can
+//      request an immediate reading (command code 10).
+//
+// See alteriom_custom_package_template.hpp for a step-by-step
+// guide to creating your own custom packages.
 //************************************************************
 
 #include "AlteriomPainlessMesh.h"
-#include "alteriom_sensor_package.hpp"
+#include "alteriom_custom_package_template.hpp"
+#include "alteriom_sensor_package.hpp"  // for CommandPackage
 
-#define MESH_PREFIX "AlteriomMesh"
+#define MESH_PREFIX   "AlteriomMesh"
 #define MESH_PASSWORD "somethingSneaky"
-#define MESH_PORT 5555
+#define MESH_PORT     5555
 
-Scheduler userScheduler;  // to control your personal task
+// How often to broadcast MPPT data (milliseconds)
+#define MPPT_SEND_INTERVAL 10000
+
+Scheduler userScheduler;
 painlessMesh mesh;
 
-// Alteriom package handlers
 using namespace alteriom;
 
-// User stub
-void sendSensorData();
+// ---------------------------------------------------------------------------
+// Forward declarations
+// ---------------------------------------------------------------------------
+void sendMpptData();
 void handleIncomingPackage(uint32_t from, String& msg);
 void handleCommandPackage(CommandPackage& cmd);
-void handleStatusRequest();
+void newConnectionCallback(uint32_t nodeId);
+void changedConnectionCallback();
+void nodeTimeAdjustedCallback(int32_t offset);
 
-Task taskSendSensorData(30000, TASK_FOREVER, &sendSensorData);
-Task taskSendStatus(60000, TASK_FOREVER, &handleStatusRequest);
-
-void setup() {
-  Serial.begin(115200);
-
-  // Initialize mesh
-  mesh.setDebugMsgTypes(ERROR | MESH_STATUS | CONNECTION | SYNC |
-                        COMMUNICATION | GENERAL | MSG_TYPES | REMOTE);
-  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
-  mesh.onReceive(&handleIncomingPackage);
-  mesh.onNewConnection(&newConnectionCallback);
-  mesh.onChangedConnections(&changedConnectionCallback);
-  mesh.onNodeTimeAdjusted(&nodeTimeAdjustedCallback);
-
-  // Add tasks
-  userScheduler.addTask(taskSendSensorData);
-  taskSendSensorData.enable();
-
-  userScheduler.addTask(taskSendStatus);
-  taskSendStatus.enable();
 ```
 
 ## basic
