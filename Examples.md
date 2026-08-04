@@ -6,55 +6,55 @@ This page provides practical examples of using painlessMesh.
 
 ```cpp
 //************************************************************
-// AlteriomPainlessMesh – MPPT Charge Controller Example
+// AlteriomPainlessMesh Example
 //
-// This sketch shows how to use a custom package (MpptPackage)
-// to broadcast solar charge-controller telemetry over a
-// painlessMesh network.
-//
-// Hardware assumptions:
-//   - An MPPT charge controller connected via Serial / RS-485
-//     (e.g. Renegy, Epever, Victron BlueSolar, etc.)
-//   - ESP8266 or ESP32 running this firmware
-//
-// How it works:
-//   1. Every 10 seconds the node reads the charge controller
-//      and broadcasts an MpptPackage to all mesh nodes.
-//   2. Any node that receives an MpptPackage prints the values
-//      to Serial (bridge nodes can forward them to MQTT/HTTP).
-//   3. A CommandPackage handler is included so a bridge node can
-//      request an immediate reading (command code 10).
-//
-// See alteriom_custom_package_template.hpp for a step-by-step
-// guide to creating your own custom packages.
+// This example demonstrates how to use AlteriomPainlessMesh
+// with custom packages for sensor data, commands, and status
+// 
+// This is the primary example that matches the folder name
+// for Arduino Library Manager compatibility
 //************************************************************
 
 #include "AlteriomPainlessMesh.h"
-#include "alteriom_custom_package_template.hpp"
-#include "alteriom_sensor_package.hpp"  // for CommandPackage
+#include "alteriom_sensor_package.hpp"
 
-#define MESH_PREFIX   "AlteriomMesh"
+#define MESH_PREFIX "AlteriomMesh"
 #define MESH_PASSWORD "somethingSneaky"
-#define MESH_PORT     5555
+#define MESH_PORT 5555
 
-// How often to broadcast MPPT data (milliseconds)
-#define MPPT_SEND_INTERVAL 10000
-
-Scheduler userScheduler;
+Scheduler userScheduler;  // to control your personal task
 painlessMesh mesh;
 
+// Alteriom package handlers
 using namespace alteriom;
 
-// ---------------------------------------------------------------------------
-// Forward declarations
-// ---------------------------------------------------------------------------
-void sendMpptData();
+// User stub
+void sendSensorData();
 void handleIncomingPackage(uint32_t from, String& msg);
 void handleCommandPackage(CommandPackage& cmd);
-void newConnectionCallback(uint32_t nodeId);
-void changedConnectionCallback();
-void nodeTimeAdjustedCallback(int32_t offset);
+void handleStatusRequest();
 
+Task taskSendSensorData(30000, TASK_FOREVER, &sendSensorData);
+Task taskSendStatus(60000, TASK_FOREVER, &handleStatusRequest);
+
+void setup() {
+  Serial.begin(115200);
+
+  // Initialize mesh
+  mesh.setDebugMsgTypes(ERROR | MESH_STATUS | CONNECTION | SYNC |
+                        COMMUNICATION | GENERAL | MSG_TYPES | REMOTE);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT);
+  mesh.onReceive(&handleIncomingPackage);
+  mesh.onNewConnection(&newConnectionCallback);
+  mesh.onChangedConnections(&changedConnectionCallback);
+  mesh.onNodeTimeAdjusted(&nodeTimeAdjustedCallback);
+
+  // Add tasks
+  userScheduler.addTask(taskSendSensorData);
+  taskSendSensorData.enable();
+
+  userScheduler.addTask(taskSendStatus);
+  taskSendStatus.enable();
 ```
 
 ## basic
@@ -556,110 +556,110 @@ void setup() {
 
 ```cpp
 /**
- * Advanced Priority Example with Message Queue Integration
+ * Basic Priority Messaging Example for painlessMesh
  * 
- * Demonstrates how to use priority messaging with the message queue
- * for offline/Internet-unavailable scenarios.
+ * Demonstrates how to send messages with different priority levels.
  * 
- * This example shows:
- * - Priority-based message sending
- * - Message queueing when Internet is unavailable
- * - Automatic queue flushing when Internet becomes available
- * - Priority ordering during queue flush
+ * Priority levels:
+ * - PRIORITY_CRITICAL (0): Life/safety critical messages (alarms, emergencies)
+ * - PRIORITY_HIGH (1): Important commands and status requests
+ * - PRIORITY_NORMAL (2): Regular sensor data and routine updates (default)
+ * - PRIORITY_LOW (3): Non-essential telemetry and debug logs
  * 
  * Hardware: ESP32 or ESP8266
  */
 
 #include "painlessMesh.h"
 
-#define MESH_PREFIX     "PriorityQueueMesh"
+#define MESH_PREFIX     "PriorityMeshDemo"
 #define MESH_PASSWORD   "somethingSneaky"
 #define MESH_PORT       5555
 
 Scheduler userScheduler;
 painlessMesh mesh;
 
-bool internetAvailable = false;
-uint32_t bridgeNodeId = 0;
-
-// Task to check bridge status
-Task taskCheckBridge(5000, TASK_FOREVER, []() {
-    bool hasInternet = mesh.hasInternetConnection();
+// Task to send regular sensor data (NORMAL priority)
+Task taskSensorData(5000, TASK_FOREVER, []() {
+    String sensorData = "{\"type\":\"sensor\",\"temp\":23.5,\"humidity\":45}";
     
-    if (hasInternet != internetAvailable) {
-        internetAvailable = hasInternet;
-        Serial.printf("Internet status changed: %s\n", hasInternet ? "ONLINE" : "OFFLINE");
-        
-        if (hasInternet) {
-            // Internet came back online - flush queued messages by priority
-            flushQueuedMessages();
-        }
-    }
+    // Send with NORMAL priority (default)
+    mesh.sendBroadcast(sensorData, 2);  // Priority level 2 = NORMAL
+    
+    Serial.println("Sent sensor data (NORMAL priority)");
 });
 
-// Task to generate sensor data
-Task taskSensorData(10000, TASK_FOREVER, []() {
-    String sensorData = "{\"type\":\"sensor\",\"temp\":" + String(random(15, 30)) + 
-                       ",\"humidity\":" + String(random(30, 70)) + "}";
+// Task to send status updates (HIGH priority)
+Task taskStatusUpdate(10000, TASK_FOREVER, []() {
+    String status = "{\"type\":\"status\",\"online\":true,\"uptime\":" + String(millis()) + "}";
     
-    sendMessage(sensorData, 2);  // NORMAL priority
+    // Send with HIGH priority
+    mesh.sendBroadcast(status, 1);  // Priority level 1 = HIGH
+    
+    Serial.println("Sent status update (HIGH priority)");
 });
 
+// Task to send low-priority debug logs
+Task taskDebugLog(15000, TASK_FOREVER, []() {
+    String debug = "{\"type\":\"debug\",\"freeHeap\":" + String(ESP.getFreeHeap()) + "}";
+    
+    // Send with LOW priority
+    mesh.sendBroadcast(debug, 3);  // Priority level 3 = LOW
+    
 ```
 
 ## sendToInternet
 
 ```cpp
 //************************************************************
-// sendToInternet Example - WhatsApp/Callmebot Integration
+// Mock HTTP Server Integration Example
 //
-// This example demonstrates how to use mesh.sendToInternet() to send
-// messages to Internet endpoints (like WhatsApp via Callmebot) from
-// ANY node in the mesh network - not just the bridge/gateway.
+// This example demonstrates how to use the mock HTTP server
+// for testing sendToInternet() functionality without requiring
+// actual Internet connectivity.
 //
-// IMPORTANT:
-// Regular mesh nodes do NOT have direct IP routing to the Internet.
-// The sendToInternet() API routes your data THROUGH a gateway node
-// that has Internet access. This is different from making direct
-// HTTP requests (which would fail on regular mesh nodes).
+// Setup:
+// 1. Start the mock server on your development machine:
+//    cd test/mock-http-server
+//    python3 server.py
 //
-// How it works:
-// 1. Node calls mesh.sendToInternet() with destination URL and payload
-// 2. The mesh routes the request to a gateway node with Internet
-// 3. Gateway makes the actual HTTP request to the destination
-// 4. Gateway sends acknowledgment back through the mesh
-// 5. Your callback is invoked with the result
+// 2. Update MOCK_SERVER_IP below with your computer's IP address
 //
-// Use Cases:
-// - Fish farm sensors sending O2 alarms to WhatsApp
-// - Industrial IoT sending alerts to cloud APIs
-// - Smart home sensors reporting to home automation servers
+// 3. Upload this sketch to your ESP32/ESP8266
 //
-// Prerequisites:
+// 4. Watch the serial output and mock server logs
 //
-// 1. GATEWAY SETUP (Choose one approach):
-//
-//    Option A - Dedicated Bridge (Recommended):
-//    - Use initAsBridge() on ONE node (see examples/bridge/bridge.ino)
-//    - The bridge node automatically handles Internet routing
-//
-//    Option B - Shared Gateway (All nodes have router access):
-//    - Use initAsSharedGateway() on ALL nodes (see examples/sharedGateway/sharedGateway.ino)
-//    - Requires ROUTER_SSID and ROUTER_PASSWORD on every node
-//    - All nodes connect directly to the router for Internet access
-//
-//    Option C - Failover Bridge (High Availability):
-//    - Use bridge_failover example unchanged (see examples/bridge_failover/bridge_failover.ino)
-//    - Automatically elects backup bridges if primary fails
-//    - Works as-is without any modifications needed!
-//
-// 2. SENDING NODE SETUP:
-//    - Call mesh.enableSendToInternet() AFTER mesh.init() on nodes that SEND requests.
-//    - Bridge nodes automatically handle routing via initAsBridge().
-//    - This example shows how to enable it in the setup() function below.
-//
-// For Callmebot WhatsApp API:
-// - Get your API key from https://www.callmebot.com/blog/free-api-whatsapp-messages/
+// The sketch will automatically run through various test scenarios
+// and report pass/fail results for each test case.
+//************************************************************
+
+#include "painlessMesh.h"
+
+// ============================================
+// Configuration
+// ============================================
+#define MESH_PREFIX     "TestMesh"
+#define MESH_PASSWORD   "testpass123"
+#define MESH_PORT       5555
+
+// Router credentials (for bridge node)
+#define ROUTER_SSID     "YourRouterSSID"
+#define ROUTER_PASSWORD "YourRouterPassword"
+
+// Mock HTTP Server Configuration
+// Replace with your computer's IP address where mock server is running
+#define MOCK_SERVER_IP   "192.168.1.100"  // ← CHANGE THIS
+#define MOCK_SERVER_PORT 8080
+
+// Set to true if this node should be the bridge
+#define IS_BRIDGE true
+
+// ============================================
+// Global Objects
+// ============================================
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Test tracking
 ```
 
 ## sharedGateway
