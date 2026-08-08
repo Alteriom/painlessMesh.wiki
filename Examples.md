@@ -772,6 +772,61 @@ bool onFlag = false;
 
 ```
 
+## tcpRetryConfig
+
+```cpp
+//************************************************************
+// Tuning the TCP connection retry behaviour (issue #378)
+//
+// painlessMesh retries a failed TCP connection with exponential backoff
+// before giving up and falling back to a full WiFi reconnect. The defaults
+// (5 retries, 1s base delay -> 1s, 2s, 4s, 8s, 8s) are tuned for general
+// purpose meshes and deliberately favour reliability over speed.
+//
+// setTcpRetryConfig() lets you pick a different trade-off. Three ready-made
+// profiles are shown below; switch between them with ACTIVE_PROFILE.
+//
+// Read examples/tcpRetryConfig/README.md before changing these values - the
+// defaults exist because 1.9.x raised them to fix real mesh instability.
+//************************************************************
+#include <painlessMesh.h>
+
+#define   MESH_SSID       "whateverYouLike"
+#define   MESH_PASSWORD   "somethingSneaky"
+#define   MESH_PORT       5555
+
+// ---------------------------------------------------------------------------
+// Profiles
+// ---------------------------------------------------------------------------
+#define PROFILE_REALTIME  1   // low latency: fail fast, reconnect fast
+#define PROFILE_RELIABLE  2   // industrial: many retries, long backoff
+#define PROFILE_BATTERY   3   // conserve power: few retries, long block
+
+// >>> Change this line to try a different profile <<<
+#define ACTIVE_PROFILE    PROFILE_REALTIME
+
+// Prototypes
+void sendMessage();
+void receivedCallback(uint32_t from, String &msg);
+void newConnectionCallback(uint32_t nodeId);
+void droppedConnectionCallback(uint32_t nodeId);
+
+Scheduler     userScheduler;
+painlessMesh  mesh;
+
+Task taskSendMessage(TASK_SECOND * 5, TASK_FOREVER, &sendMessage);
+
+// Build the retry configuration for the selected profile.
+painlessmesh::tcp::TcpRetryConfig buildRetryConfig() {
+  painlessmesh::tcp::TcpRetryConfig cfg;  // starts at the library defaults
+
+#if ACTIVE_PROFILE == PROFILE_REALTIME
+  // Real-time sensor / LED meshes: a stalled node is worse than a dropped
+  // one. Give up on the TCP handshake almost immediately and go straight
+  // back to scanning for another parent.
+  cfg.maxRetries = 1;                    // default 5
+```
+
 ## webServer
 
 ```cpp
