@@ -402,6 +402,10 @@ painlessMesh mesh;
 
 #include <Arduino.h>
 #include <painlessMesh.h>
+// Requires the "PubSubClient" library by Nick O'Leary. Arduino IDE users:
+// install it via Library Manager (Tools > Manage Libraries... > search
+// "PubSubClient"); PlatformIO users already get it automatically from this
+// example's platformio.ini.
 #include <PubSubClient.h>
 #include <WiFiClient.h>
 
@@ -436,10 +440,6 @@ void setup() {
   // network (STATION_SSID)
   mesh.init( MESH_PREFIX, MESH_PASSWORD, MESH_PORT, WIFI_AP_STA, 6 );
   mesh.onReceive(&receivedCallback);
-
-  mesh.stationManual(STATION_SSID, STATION_PASSWORD);
-  mesh.setHostname(HOSTNAME);
-
 ```
 
 ## namedMesh
