@@ -222,6 +222,61 @@ void setup() {
 //   3. Send mesh messages to bridge node which handles Internet comms
 ```
 
+## commandControl
+
+```cpp
+//************************************************************
+// Command/control with delivery confirmation (issue #379)
+//
+// A controller node periodically broadcasts a command to all nodes and
+// tracks, per node, whether the command was delivered. Nodes execute
+// the command in their onReceive callback; the acknowledgment is sent
+// automatically by the library.
+//
+// The broadcast ack overload requires includeSelf to be passed
+// explicitly:
+//   mesh.sendBroadcast(msg, false, callback, timeoutMs);
+// The callback fires once per mesh node (excluding this node).
+//************************************************************
+#include <painlessMesh.h>
+
+#define MESH_SSID "whateverYouLike"
+#define MESH_PASSWORD "somethingSneaky"
+#define MESH_PORT 5555
+
+// Define CONTROLLER on exactly one node to make it send the commands
+// #define CONTROLLER
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+uint32_t commandsSent = 0;
+uint32_t nodesConfirmed = 0;
+uint32_t nodesMissed = 0;
+uint32_t resultsReceived = 0;
+uint32_t expectedResults = 0;
+
+void sendCommand();
+Task taskSendCommand(TASK_SECOND * 15, TASK_FOREVER, &sendCommand);
+
+void sendCommand() {
+#ifdef CONTROLLER
+  String cmd = String("{\"cmd\":\"setInterval\",\"seconds\":") +
+               String(random(5, 60)) + String("}");
+  ++commandsSent;
+  nodesConfirmed = 0;
+  nodesMissed = 0;
+  resultsReceived = 0;
+  expectedResults = mesh.getNodeList(false).size();
+
+  bool queued = mesh.sendBroadcast(
+      cmd, false,
+      [](uint32_t nodeId, bool delivered, uint32_t latencyMs) {
+        if (delivered) {
+          ++nodesConfirmed;
+          Serial.printf("Node %u confirmed command in %u ms\n", nodeId,
+```
+
 ## logClient
 
 ```cpp
@@ -330,61 +385,6 @@ Task logServerTask(10000, TASK_FOREVER, []() {
     Serial.printf("\n");
 });
 
-```
-
-## mockServerTest
-
-```cpp
-//************************************************************
-// Mock HTTP Server Integration Example
-//
-// This example demonstrates how to use the mock HTTP server
-// for testing sendToInternet() functionality without requiring
-// actual Internet connectivity.
-//
-// Setup:
-// 1. Start the mock server on your development machine:
-//    cd test/mock-http-server
-//    python3 server.py
-//
-// 2. Update MOCK_SERVER_IP below with your computer's IP address
-//
-// 3. Upload this sketch to your ESP32/ESP8266
-//
-// 4. Watch the serial output and mock server logs
-//
-// The sketch will automatically run through various test scenarios
-// and report pass/fail results for each test case.
-//************************************************************
-
-#include "painlessMesh.h"
-
-// ============================================
-// Configuration
-// ============================================
-#define MESH_PREFIX     "TestMesh"
-#define MESH_PASSWORD   "testpass123"
-#define MESH_PORT       5555
-
-// Router credentials (for bridge node)
-#define ROUTER_SSID     "YourRouterSSID"
-#define ROUTER_PASSWORD "YourRouterPassword"
-
-// Mock HTTP Server Configuration
-// Replace with your computer's IP address where mock server is running
-#define MOCK_SERVER_IP   "192.168.1.100"  // ← CHANGE THIS
-#define MOCK_SERVER_PORT 8080
-
-// Set to true if this node should be the bridge
-#define IS_BRIDGE true
-
-// ============================================
-// Global Objects
-// ============================================
-Scheduler userScheduler;
-painlessMesh mesh;
-
-// Test tracking
 ```
 
 ## mqttBridge
@@ -634,6 +634,24 @@ void setup() {
 Scheduler userScheduler;
 painlessMesh mesh;
 
+// The queue types live in the painlessmesh namespace
+using painlessmesh::MessagePriority;
+using painlessmesh::QueueState;
+using painlessmesh::PRIORITY_CRITICAL;
+using painlessmesh::PRIORITY_HIGH;
+using painlessmesh::PRIORITY_NORMAL;
+using painlessmesh::PRIORITY_LOW;
+using painlessmesh::QUEUE_EMPTY;
+using painlessmesh::QUEUE_NORMAL;
+using painlessmesh::QUEUE_75_PERCENT;
+using painlessmesh::QUEUE_FULL;
+
+// Forward declarations: Arduino's auto-prototype generation does not see
+// past the global lambdas below
+void sendMessage(String message, uint8_t priority);
+void flushQueuedMessages();
+void queueStateChanged(QueueState state, uint32_t count);
+
 bool internetAvailable = false;
 uint32_t bridgeNodeId = 0;
 
@@ -642,79 +660,116 @@ Task taskCheckBridge(5000, TASK_FOREVER, []() {
     bool hasInternet = mesh.hasInternetConnection();
     
     if (hasInternet != internetAvailable) {
-        internetAvailable = hasInternet;
-        Serial.printf("Internet status changed: %s\n", hasInternet ? "ONLINE" : "OFFLINE");
-        
-        if (hasInternet) {
-            // Internet came back online - flush queued messages by priority
-            flushQueuedMessages();
-        }
-    }
-});
+```
 
-// Task to generate sensor data
-Task taskSensorData(10000, TASK_FOREVER, []() {
-    String sensorData = "{\"type\":\"sensor\",\"temp\":" + String(random(15, 30)) + 
-                       ",\"humidity\":" + String(random(30, 70)) + "}";
-    
-    sendMessage(sensorData, 2);  // NORMAL priority
-});
+## reliableSensorLogging
 
+```cpp
+//************************************************************
+// Reliable sensor logging with delivery confirmation (issue #379)
+//
+// Demonstrates the per-message acknowledgment API:
+// 1. every 10 seconds a sensor reading is sent to a gateway node
+// 2. the reading stays in a small retry buffer until the gateway
+//    confirms delivery (delivered == true)
+// 3. unconfirmed readings are retried up to MAX_ATTEMPTS times
+//
+// Run one node with GATEWAY defined and one or more sensor nodes. The
+// gateway announces its node id; only sensor nodes generate readings.
+//************************************************************
+#include <painlessMesh.h>
+
+#define MESH_SSID "whateverYouLike"
+#define MESH_PASSWORD "somethingSneaky"
+#define MESH_PORT 5555
+
+// Define GATEWAY on exactly one node.
+// #define GATEWAY
+
+// How long to wait for a delivery confirmation
+#define ACK_TIMEOUT_MS 3000
+// How often a reading is retried before it is dropped
+#define MAX_ATTEMPTS 3
+
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// The node we log readings to. In a real deployment you would discover
+// this via a broadcast announcement or hardcode your gateway's node id.
+uint32_t gatewayId = 0;
+
+// A single buffered reading awaiting confirmation
+struct PendingReading {
+  String payload;
+  uint8_t attempts = 0;
+  bool inFlight = false;
+};
+PendingReading pending;
+
+void sendReading();
+Task taskSendReading(TASK_SECOND * 10, TASK_FOREVER, &sendReading);
+#ifdef GATEWAY
+void announceGateway();
+Task taskAnnounceGateway(TASK_SECOND * 5, TASK_FOREVER, &announceGateway);
+#endif
+
+void transmitPending() {
+  if (gatewayId == 0 || pending.payload.length() == 0 || pending.inFlight)
 ```
 
 ## sendToInternet
 
 ```cpp
 //************************************************************
-// sendToInternet Example - WhatsApp/Callmebot Integration
+// Mock HTTP Server Integration Example
 //
-// This example demonstrates how to use mesh.sendToInternet() to send
-// messages to Internet endpoints (like WhatsApp via Callmebot) from
-// ANY node in the mesh network - not just the bridge/gateway.
+// This example demonstrates how to use the mock HTTP server
+// for testing sendToInternet() functionality without requiring
+// actual Internet connectivity.
 //
-// IMPORTANT:
-// Regular mesh nodes do NOT have direct IP routing to the Internet.
-// The sendToInternet() API routes your data THROUGH a gateway node
-// that has Internet access. This is different from making direct
-// HTTP requests (which would fail on regular mesh nodes).
+// Setup:
+// 1. Start the mock server on your development machine:
+//    cd test/mock-http-server
+//    python3 server.py
 //
-// How it works:
-// 1. Node calls mesh.sendToInternet() with destination URL and payload
-// 2. The mesh routes the request to a gateway node with Internet
-// 3. Gateway makes the actual HTTP request to the destination
-// 4. Gateway sends acknowledgment back through the mesh
-// 5. Your callback is invoked with the result
+// 2. Update MOCK_SERVER_IP below with your computer's IP address
 //
-// Use Cases:
-// - Fish farm sensors sending O2 alarms to WhatsApp
-// - Industrial IoT sending alerts to cloud APIs
-// - Smart home sensors reporting to home automation servers
+// 3. Upload this sketch to your ESP32/ESP8266
 //
-// Prerequisites:
+// 4. Watch the serial output and mock server logs
 //
-// 1. GATEWAY SETUP (Choose one approach):
-//
-//    Option A - Dedicated Bridge (Recommended):
-//    - Use initAsBridge() on ONE node (see examples/bridge/bridge.ino)
-//    - The bridge node automatically handles Internet routing
-//
-//    Option B - Shared Gateway (All nodes have router access):
-//    - Use initAsSharedGateway() on ALL nodes (see examples/sharedGateway/sharedGateway.ino)
-//    - Requires ROUTER_SSID and ROUTER_PASSWORD on every node
-//    - All nodes connect directly to the router for Internet access
-//
-//    Option C - Failover Bridge (High Availability):
-//    - Use bridge_failover example unchanged (see examples/bridge_failover/bridge_failover.ino)
-//    - Automatically elects backup bridges if primary fails
-//    - Works as-is without any modifications needed!
-//
-// 2. SENDING NODE SETUP:
-//    - Call mesh.enableSendToInternet() AFTER mesh.init() on nodes that SEND requests.
-//    - Bridge nodes automatically handle routing via initAsBridge().
-//    - This example shows how to enable it in the setup() function below.
-//
-// For Callmebot WhatsApp API:
-// - Get your API key from https://www.callmebot.com/blog/free-api-whatsapp-messages/
+// The sketch will automatically run through various test scenarios
+// and report pass/fail results for each test case.
+//************************************************************
+
+#include "painlessMesh.h"
+
+// ============================================
+// Configuration
+// ============================================
+#define MESH_PREFIX     "TestMesh"
+#define MESH_PASSWORD   "testpass123"
+#define MESH_PORT       5555
+
+// Router credentials (for bridge node)
+#define ROUTER_SSID     "YourRouterSSID"
+#define ROUTER_PASSWORD "YourRouterPassword"
+
+// Mock HTTP Server Configuration
+// Replace with your computer's IP address where mock server is running
+#define MOCK_SERVER_IP   "192.168.1.100"  // ← CHANGE THIS
+#define MOCK_SERVER_PORT 8080
+
+// Set to true if this node should be the bridge
+#define IS_BRIDGE true
+
+// ============================================
+// Global Objects
+// ============================================
+Scheduler userScheduler;
+painlessMesh mesh;
+
+// Test tracking
 ```
 
 ## sharedGateway
