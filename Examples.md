@@ -277,6 +277,61 @@ void sendCommand() {
           Serial.printf("Node %u confirmed command in %u ms\n", nodeId,
 ```
 
+## externalOtaBridge
+
+```cpp
+// externalOtaBridge: accept firmware over the bridge's own AP interface,
+// stage it in application-owned LittleFS storage, and offer it to other mesh
+// nodes. OTA wire types 10 (Announce), 11 (DataRequest), and 12 (Data) stay
+// unchanged. This example does not update the bridge itself.
+//
+// Security: replace the placeholder token with a provisioned secret; the
+// placeholder is deliberately rejected. HTTP has no transport encryption, so
+// do not expose this listener to the Internet. MD5 detects transfer
+// corruption; it is not a firmware signature or proof of publisher identity.
+
+#include "painlessMesh.h"
+#include <FS.h>
+#include <LittleFS.h>
+
+#if defined(ESP32)
+#include <WebServer.h>
+using HttpServer = WebServer;
+#elif defined(ESP8266)
+#include <ESP8266WebServer.h>
+using HttpServer = ESP8266WebServer;
+#else
+#error "externalOtaBridge supports ESP32 and ESP8266"
+#endif
+
+#ifndef PAINLESSMESH_HAS_EXTERNAL_OTA_UPLOAD
+#error "Build every translation unit with -DPAINLESSMESH_ENABLE_EXTERNAL_OTA_UPLOAD"
+#endif
+
+#define MESH_PREFIX "whateverYouLike"
+#define MESH_PASSWORD "somethingSneaky"
+#define MESH_PORT 5555
+
+using painlessmesh::plugin::ota::ExternalUpload;
+using painlessmesh::plugin::ota::ExternalUploadError;
+using painlessmesh::plugin::ota::ExternalUploadRequest;
+using painlessmesh::plugin::ota::ExternalUploadState;
+
+// Placeholder only. Provision a real secret outside the sketch before use.
+static const char* kUploadBearerToken = "REPLACE_ME_BEFORE_DEPLOYING";
+static const size_t kMaxImageBytes = 2 * 1024 * 1024;
+static const char* kStagingPath = "/ota_staging.bin";
+
+Scheduler userScheduler;
+painlessMesh mesh;
+static HttpServer* httpServer = nullptr;
+static bool initialized = false;
+static fs::File stagingFile;
+static ExternalUploadRequest httpRequest;
+static bool httpUploadFailed = false;
+static ExternalUploadError httpUploadError = ExternalUploadError::None;
+```
+
 ## logClient
 
 ```cpp
